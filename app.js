@@ -156,6 +156,11 @@ const loaderTl = (() => {
 })();
 
 let sceneReady = false;
+// If the WebGL module can't load at all (offline CDN, old browser), show the static logo instead.
+document.querySelector('script[type="module"][src$="scene.js"]')?.addEventListener('error', () => {
+  document.documentElement.classList.add('no-gl');
+  document.dispatchEvent(new CustomEvent('amara:ready'));
+});
 document.addEventListener('amara:progress', e => {
   const r = Math.max(0, Math.min(1, e.detail?.ratio || 0));
   const bar = $('#loader-bar'); if (bar) bar.style.width = (r * 100).toFixed(0) + '%';
