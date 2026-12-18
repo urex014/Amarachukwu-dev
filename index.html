@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="en" data-theme="day">
+<html lang="en" data-theme="night">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f2ede3">
+  <meta name="theme-color" content="#1A1D2E">
   <title>Amara | Full-Stack Software Engineer</title>
-  <meta name="claude:search" content="A personal portfolio website for a full-stack software engineer. Visitors browse a project index with hover previews, open full-screen case studies and use a command menu to jump around or ask questions. Editorial look with oversized kinetic serif type and light and dark themes. Similar to an award-style developer portfolio.">
+  <meta name="claude:search" content="A personal portfolio website for a full-stack software engineer. A WebGL scene behind the page shows a holographic robot that dissolves into particles, which rebuild themselves as imported 3D models for each project and as the logo while visitors scroll and hover. Visitors browse a project index, open full-screen case studies and use a command menu. Dark navy and teal look with light and dark themes.">
   <meta name="description" content="I'm Amarachukwu Onuoha, a full-stack software engineer in Nigeria. Web products, AI tools and secure systems, built to be used.">
   <meta property="og:title" content="Amara | Small ideas. Real things.">
   <meta property="og:description" content="Full-stack products, AI tools, and a little curiosity. Explore the work of Amarachukwu Onuoha.">
@@ -14,7 +14,7 @@
   <meta property="og:image" content="https://amara-personal-studio.pastelplume15.chatgpt.site/assets/social-card.svg">
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/fraunces@5/index.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/sora@5/index.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/inter-tight@5/index.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5/400.css">
   <link rel="stylesheet" href="styles.css">
@@ -27,21 +27,66 @@
       document.documentElement.dataset.theme = saved || (h >= 6 && h < 18 ? 'day' : 'night');
     })();
   </script>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollSmoother.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/SplitText.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrambleTextPlugin.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/DrawSVGPlugin.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/Flip.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/CustomEase.min.js" defer></script>
   <script src="app.js" defer></script>
+  <script type="module" src="scene.js"></script>
 </head>
 <body>
+  <!-- The AO mark, drawn once and reused. Legs use currentColor; the orbit uses --ring. -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <mask id="ao-legs" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
+        <rect width="100" height="100" fill="#fff"/>
+        <path transform="translate(50 60) rotate(-12)" d="M-40 0A40 11 0 0 0 40 0" fill="none" stroke="#000" stroke-width="14" stroke-linecap="round"/>
+      </mask>
+      <mask id="ao-back" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
+        <rect width="100" height="100" fill="#fff"/>
+        <path d="M50 6 50 37 26.5 92 11.5 92Z" fill="#000" stroke="#000" stroke-width="8" stroke-linejoin="round"/>
+        <path d="M50 6 88.5 92 73.5 92 50 37Z" fill="#000" stroke="#000" stroke-width="8" stroke-linejoin="round"/>
+      </mask>
+    </defs>
+    <symbol id="ao" viewBox="0 0 100 100">
+      <g mask="url(#ao-back)"><path transform="translate(50 60) rotate(-12)" d="M-40 0A40 11 0 0 1 40 0" fill="none" style="stroke:var(--ring)" stroke-width="6" stroke-linecap="round"/></g>
+      <g mask="url(#ao-legs)" style="fill:currentColor"><path d="M50 6 50 37 26.5 92 11.5 92Z"/><path d="M50 6 88.5 92 73.5 92 50 37Z"/></g>
+      <path transform="translate(50 60) rotate(-12)" d="M-40 0A40 11 0 0 0 40 0" fill="none" style="stroke:var(--ring)" stroke-width="6" stroke-linecap="round"/>
+    </symbol>
+  </svg>
+
   <a class="skip-link" href="#work">Skip to work</a>
 
   <div class="loader" id="loader" aria-hidden="true">
-    <span class="loader-count" id="loader-count">00</span>
-    <span class="loader-label">Lagos, Nigeria — <span id="loader-time">--:--</span></span>
+    <svg class="loader-mark" viewBox="0 0 100 100">
+      <g class="lm-fill"><use href="#ao"/></g>
+      <g class="lm-lines" fill="none" stroke-width="1.2" stroke-linejoin="round">
+        <path class="lm-leg" d="M50 6 50 37 26.5 92 11.5 92Z"/>
+        <path class="lm-leg" d="M50 6 88.5 92 73.5 92 50 37Z"/>
+        <ellipse class="lm-orbit" cx="0" cy="0" rx="40" ry="11" transform="translate(50 60) rotate(-12)"/>
+      </g>
+    </svg>
+    <div class="loader-bar"><span id="loader-bar"></span></div>
+    <span class="loader-label">Lagos, Nigeria · <span id="loader-time">--:--</span></span>
   </div>
 
+  <canvas id="gl" aria-hidden="true"></canvas>
   <div class="cursor" id="cursor" aria-hidden="true"><span class="cursor-label" id="cursor-label"></span></div>
-  <div class="grain" aria-hidden="true"></div>
 
   <header class="topbar">
-    <a href="#top" class="brand" aria-label="Amara, back to top">Amara<span class="spark" aria-hidden="true">✳</span></a>
+    <a href="#top" class="brand" aria-label="Amara, back to top" data-cursor="Home"><svg class="brand-mark" aria-hidden="true"><use href="#ao"/></svg><span>amara</span></a>
     <nav aria-label="Main">
       <a href="#work" data-cursor="Work">Work</a>
       <a href="#about" data-cursor="About">About</a>
@@ -53,25 +98,24 @@
     </div>
   </header>
 
+  <div id="smooth-wrapper"><div id="smooth-content">
   <main id="top">
-    <section class="hero" aria-labelledby="hero-name">
+    <section class="hero" data-scene="logo" aria-labelledby="hero-name">
       <div class="hero-meta">
         <span class="mono">Amarachukwu Onuoha</span>
-        <span class="mono">Full-stack software engineer</span>
         <span class="mono status"><span class="pulse" aria-hidden="true"></span><span id="status-line">Lagos</span></span>
       </div>
 
-      <h1 class="hero-name" id="hero-name" aria-label="Amara">
-        <span class="hn-row" aria-hidden="true"><span>A</span><span>m</span><span>a</span><span>r</span><span>a</span><span class="hn-spark">✳</span></span>
-      </h1>
-
-      <div class="hero-foot">
+      <div class="hero-main" data-speed="0.85">
+        <p class="mono hero-kicker">Full-stack software engineer</p>
+        <h1 class="hero-name" id="hero-name" aria-label="Amara"><span aria-hidden="true">A</span><span aria-hidden="true">m</span><span aria-hidden="true">a</span><span aria-hidden="true">r</span><span aria-hidden="true">a</span></h1>
         <p class="hero-line">I build <span class="swap" id="swap" aria-live="polite"><span class="swap-word">useful web products.</span></span></p>
-        <div class="hero-side">
-          <p>Software Engineering student at Augustine University. Full-stack by default, curious about AI and security, based in Nigeria and building for anywhere.</p>
-          <a href="#work" class="scroll-cue" data-cursor="Scroll"><span class="mono">Selected work</span><span class="cue-line" aria-hidden="true"></span></a>
-        </div>
+        <p class="hero-copy">Software Engineering student at Augustine University. Full-stack by default, curious about AI and security, based in Nigeria and building for anywhere.</p>
       </div>
+
+      <svg class="hero-fallback" aria-hidden="true"><use href="#ao"/></svg>
+      <p class="hero-hint mono" aria-hidden="true">Move your cursor. He's watching.</p>
+      <a href="#work" class="scroll-cue" data-cursor="Scroll"><span class="mono">Selected work</span><span class="cue-line" aria-hidden="true"></span></a>
     </section>
 
     <div class="marquee" aria-label="Technologies I work with">
@@ -79,10 +123,11 @@
       <p class="visually-hidden">Next.js, TypeScript, React, Node.js, MongoDB, Python, Rust, Tauri, SQLite, Docker, Linux.</p>
     </div>
 
-    <section id="work" class="work" aria-labelledby="work-title">
+    <section id="work" class="work" data-scene="sphere" aria-labelledby="work-title">
       <div class="section-head reveal">
-        <p class="mono">(01) Selected work</p>
+        <p class="mono">Selected work</p>
         <h2 id="work-title">Built to be <em>used.</em></h2>
+        <p class="section-note">Hover a project. The particles rebuild themselves as a 3D model for it.</p>
       </div>
       <div class="filters reveal" role="group" aria-label="Filter projects">
         <button data-filter="all" aria-pressed="true">All <sup>06</sup></button>
@@ -91,20 +136,19 @@
         <button data-filter="security" aria-pressed="false">Security</button>
       </div>
       <ol class="index" id="project-index"></ol>
-      <div class="preview" id="preview" aria-hidden="true"><div class="preview-card" id="preview-card"></div></div>
     </section>
 
-    <section id="about" class="about" aria-labelledby="about-title">
-      <p class="mono reveal">(02) The person behind the code</p>
+    <section id="about" class="about" data-scene="helix" aria-labelledby="about-title">
+      <p class="mono reveal">The person behind the code</p>
       <h2 id="about-title" class="visually-hidden">About Amara</h2>
       <p class="statement" id="statement">I'm Amara. I like figuring out how things work, then building something useful with what I learn. My work moves between full-stack development, AI integration and cybersecurity, and I care about the whole product: the interface, the logic, and the systems underneath.</p>
 
       <div class="now">
-        <p class="mono reveal">Now — a snapshot</p>
+        <p class="mono reveal">Now</p>
         <div class="now-grid">
-          <article class="now-card reveal"><span class="now-num">i.</span><h3>Building useful AI</h3><p>Developing Gideon and exploring how AI tools can fit into the apps people already use.</p></article>
-          <article class="now-card reveal"><span class="now-num">ii.</span><h3>Making the stack connect</h3><p>Product flows, APIs, integrations, and the details that make them feel like one thing.</p></article>
-          <article class="now-card reveal"><span class="now-num">iii.</span><h3>Learning by doing</h3><p>Studying Software Engineering, shipping projects, and keeping security in the picture.</p></article>
+          <article class="now-card reveal"><span class="now-dot" aria-hidden="true"></span><h3>Building useful AI</h3><p>Developing Gideon and exploring how AI tools can fit into the apps people already use.</p></article>
+          <article class="now-card reveal"><span class="now-dot" aria-hidden="true"></span><h3>Making the stack connect</h3><p>Product flows, APIs, integrations, and the details that make them feel like one thing.</p></article>
+          <article class="now-card reveal"><span class="now-dot" aria-hidden="true"></span><h3>Learning by doing</h3><p>Studying Software Engineering, shipping projects, and keeping security in the picture.</p></article>
         </div>
       </div>
 
@@ -114,14 +158,14 @@
           <div><dt>Interfaces</dt><dd>React · Next.js · TypeScript · Tailwind CSS · React Native</dd></div>
           <div><dt>Behind the scenes</dt><dd>Node.js · Express · MongoDB · Python · API integration</dd></div>
           <div><dt>Desktop &amp; systems</dt><dd>Tauri · Rust · SQLite · Docker · Linux</dd></div>
-          <div><dt>Exploring</dt><dd>AI orchestration · Retrieval workflows · Network security</dd></div>
+          <div><dt>Exploring</dt><dd>Three.js · AI orchestration · Retrieval workflows · Network security</dd></div>
         </dl>
       </div>
     </section>
 
-    <section id="contact" class="contact" aria-labelledby="contact-title">
-      <p class="mono reveal">(03) Something on your mind?</p>
-      <h2 id="contact-title" class="contact-title"><span class="ct-line">Good things</span><span class="ct-line">start with a</span><span class="ct-line"><em>conversation.</em></span></h2>
+    <section id="contact" class="contact" data-scene="wave" aria-labelledby="contact-title">
+      <p class="mono reveal">Something on your mind?</p>
+      <h2 id="contact-title" class="contact-title">Good things start with a <em>conversation.</em></h2>
       <div class="contact-row">
         <p>Have an idea, a role, or an interesting problem? Find me on GitHub. Let's connect.</p>
         <a class="magnet" id="magnet" href="https://github.com/urex014" target="_blank" rel="noopener noreferrer" data-cursor="Open"><span>GitHub ↗</span></a>
@@ -131,17 +175,21 @@
   </main>
 
   <footer class="footer">
+    <a href="#top" class="brand brand-small" data-cursor="Up"><svg class="brand-mark" aria-hidden="true"><use href="#ao"/></svg><span>amara</span></a>
     <span>© <span id="year">2026</span> Amarachukwu Onuoha</span>
     <span class="mono">Lagos <time id="clock">--:--</time></span>
     <span class="mono hint-keys">Press <kbd>/</kbd> to ask anything</span>
-    <a href="#top" data-cursor="Up">Back to top ↑</a>
   </footer>
+  </div></div>
+
+  <p class="shape-tag mono" id="shape-tag" aria-hidden="true"></p>
+  <div class="theme-wipe" id="theme-wipe" aria-hidden="true"></div>
 
   <dialog class="case" id="case" aria-labelledby="case-title"><div class="case-inner" id="case-inner"></div></dialog>
 
   <dialog class="palette" id="palette" aria-label="Command menu">
     <div class="palette-box">
-      <label class="palette-field"><span class="mono" aria-hidden="true">›</span><input id="palette-input" type="text" placeholder="Ask something, or jump somewhere…" autocomplete="off" spellcheck="false" aria-controls="palette-list" aria-activedescendant=""></label>
+      <label class="palette-field"><svg class="palette-mark" aria-hidden="true"><use href="#ao"/></svg><input id="palette-input" type="text" placeholder="Ask something, or jump somewhere…" autocomplete="off" spellcheck="false" aria-controls="palette-list" aria-activedescendant=""></label>
       <div class="palette-answer" id="palette-answer" aria-live="polite" hidden></div>
       <ul class="palette-list" id="palette-list" role="listbox"></ul>
       <p class="palette-foot mono"><span>↑↓ move</span><span>↵ run</span><span>esc close</span></p>

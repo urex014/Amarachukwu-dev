@@ -1,9 +1,18 @@
 'use strict';
 
+/* =====================================================================
+   Amara — page logic and GSAP choreography.
+   The WebGL scene lives in scene.js; this file talks to it with events:
+     amara:shape   { shape, layout }   -> which model the particles should become
+     amara:wave                         -> ask the robot to wave
+   and listens for:
+     amara:progress { ratio }  /  amara:ready
+   ===================================================================== */
+
 /* ================= Content ================= */
 const projects = [
   {
-    id: 'outreachly', name: 'Outreachly', mark: 'o.', color: '#e6dcf2', ink: '#4f2f66', cat: 'web',
+    id: 'outreachly', name: 'Outreachly', cat: 'web', model: 'lantern', modelLabel: 'Lantern', modelWhy: 'finding what is out there',
     category: 'Web product / Lead discovery',
     subtitle: 'Find businesses. Start better conversations.',
     summary: 'A B2B lead discovery and outreach platform that brings business search, saved prospects, and follow-ups into one workflow.',
@@ -14,7 +23,7 @@ const projects = [
     link: 'https://outreachly.name.ng', linkLabel: 'Visit Outreachly'
   },
   {
-    id: 'gideon', name: 'Gideon', mark: 'g.', color: '#22301f', ink: '#cfe6ad', cat: 'ai',
+    id: 'gideon', name: 'Gideon', cat: 'ai', model: 'robot', modelLabel: 'Robot', modelWhy: 'an assistant with a body',
     category: 'Desktop app / AI assistant',
     subtitle: 'A little help. Right where you work.',
     summary: 'A desktop AI assistant built around a small, expandable overlay, with conversation and connected tools close at hand.',
@@ -24,7 +33,7 @@ const projects = [
     role: 'Desktop architecture, interface development, assistant orchestration, and integrations.'
   },
   {
-    id: 'nationos', name: 'NationOS', mark: 'N', color: '#d6e2ee', ink: '#2f527a', cat: 'ai',
+    id: 'nationos', name: 'NationOS', cat: 'ai', model: 'watch', modelLabel: 'Chronograph', modelWhy: 'seeing what comes next',
     category: 'Hackathon prototype / Decision support',
     subtitle: 'A clearer picture. A better next step.',
     summary: 'A decision-support and future-planning prototype for Nigerian public institutions, connecting evidence, options, and decision history.',
@@ -34,7 +43,7 @@ const projects = [
     role: 'AI integration and collaboration on the hackathon prototype.'
   },
   {
-    id: 'plugpage', name: 'PlugPage', mark: 'p.', color: '#ecdcc2', ink: '#6b4f30', cat: 'web',
+    id: 'plugpage', name: 'PlugPage', cat: 'web', model: 'flower', modelLabel: 'Flower', modelWhy: 'small businesses, in bloom',
     category: 'Web service / Small businesses',
     subtitle: 'A proper website for your next big step.',
     summary: 'A website service for small businesses that need a clear, credible home beyond social media.',
@@ -45,7 +54,7 @@ const projects = [
     link: 'https://plugpage.pages.dev', linkLabel: 'Visit PlugPage'
   },
   {
-    id: 'opiniated', name: 'Opiniated', mark: 'op', color: '#2a1f3d', ink: '#e2d2fb', cat: 'web',
+    id: 'opiniated', name: 'Opiniated', cat: 'web', model: 'camera', modelLabel: 'Camera', modelWhy: 'capturing what people think',
     category: 'Web product / Survey rewards',
     subtitle: 'Surveys, rewards, and the systems behind them.',
     summary: 'A survey rewards platform connecting survey completion with points, referral accounting, and admin-managed payouts.',
@@ -56,7 +65,7 @@ const projects = [
     link: 'https://opiniated.vercel.app', linkLabel: 'Visit Opiniated'
   },
   {
-    id: 'nvas', name: 'NVAS', mark: 'n_', color: '#d9e6d6', ink: '#33563a', cat: 'security',
+    id: 'nvas', name: 'NVAS', cat: 'security', model: 'helmet', modelLabel: 'Helmet', modelWhy: 'protection first',
     category: 'Cybersecurity / Learning project',
     subtitle: 'Make network exposure easier to understand.',
     summary: 'A Network Vulnerability Assessment System developed as a cybersecurity training project during my SIWES placement.',
@@ -68,16 +77,27 @@ const projects = [
 ];
 
 const GITHUB = 'https://github.com/urex014';
-const stack = ['Next.js', 'TypeScript', 'React', 'Node.js', 'MongoDB', 'Python', 'Rust', 'Tauri', 'SQLite', 'Docker', 'Linux'];
+const stack = ['Next.js', 'TypeScript', 'React', 'Node.js', 'MongoDB', 'Python', 'Rust', 'Tauri', 'SQLite', 'Docker', 'Linux', 'WebGL'];
 const swaps = ['useful web products.', 'AI that stays out of the way.', 'systems that hold up.', 'small ideas into real things.'];
 
 /* ================= Helpers ================= */
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const G = window.gsap;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const finePointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const lerp = (a, b, t) => a + (b - a) * t;
+const emit = (name, detail) => document.dispatchEvent(new CustomEvent(name, { detail }));
+
+if (G) {
+  const plugins = ['ScrollTrigger', 'ScrollSmoother', 'SplitText', 'ScrambleTextPlugin', 'DrawSVGPlugin', 'Flip', 'CustomEase'].map(n => window[n]).filter(Boolean);
+  G.registerPlugin(...plugins);
+  if (window.CustomEase) CustomEase.create('amara', '0.625, 0.05, 0, 1');
+} else {
+  document.documentElement.classList.add('no-gsap');
+}
+const EASE = window.CustomEase ? 'amara' : 'expo.inOut';
 
 function lagosTime() {
   return new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Africa/Lagos' }).format(new Date());
@@ -89,166 +109,289 @@ function toast(msg) {
   const t = $('#toast');
   t.textContent = msg; t.hidden = false;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { t.hidden = true; }, 2400);
+  toastTimer = setTimeout(() => { t.hidden = true; }, 2600);
 }
 async function copyProfile() {
   try { await navigator.clipboard.writeText(GITHUB); toast('Profile link copied'); }
   catch (e) { toast(GITHUB); }
 }
 
-/* ================= Loader ================= */
-(function loader() {
-  const el = $('#loader');
+/* ================= Smooth scroll (ScrollSmoother) ================= */
+let smoother = null;
+if (G && window.ScrollSmoother && !reduced) {
+  smoother = ScrollSmoother.create({ wrapper: '#smooth-wrapper', content: '#smooth-content', smooth: 1.15, effects: true, smoothTouch: 0.1, normalizeScroll: false });
+}
+function scrollToTarget(sel) {
+  const el = typeof sel === 'string' ? $(sel) : sel;
+  if (!el) return;
+  if (smoother) smoother.scrollTo(el, true, 'top top');
+  else el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });
+}
+document.addEventListener('click', e => {
+  const a = e.target.closest('a[href^="#"]');
+  if (!a || a.closest('dialog')) return;
+  const id = a.getAttribute('href');
+  e.preventDefault();
+  scrollToTarget(id === '#top' || id === '#' ? '#top' : id);
+});
+
+/* ================= Loader: the logo draws itself (DrawSVG) ================= */
+let heroStarted = false;
+const loader = $('#loader');
+const loaderTl = (() => {
   let seen = false;
   try { seen = sessionStorage.getItem('amara-loaded') === '1'; } catch (e) {}
-  if (reduced || seen) { document.documentElement.classList.add('no-loader'); startHero(); return; }
+  if (!G || reduced || seen) { document.documentElement.classList.add('no-loader'); return null; }
   $('#loader-time').textContent = lagosTime();
-  const count = $('#loader-count');
-  const start = performance.now(), dur = 1100;
-  (function tick(now) {
-    const p = Math.min(1, (now - start) / dur);
-    count.textContent = String(Math.round((1 - Math.pow(1 - p, 3)) * 100)).padStart(2, '0');
-    if (p < 1) requestAnimationFrame(tick);
-    else {
-      el.classList.add('done');
-      try { sessionStorage.setItem('amara-loaded', '1'); } catch (e) {}
-      setTimeout(startHero, 250);
-      setTimeout(() => el.remove(), 1200);
-    }
-  })(start);
+  const tl = G.timeline();
+  if (window.DrawSVGPlugin) {
+    tl.from('.lm-leg', { drawSVG: 0, duration: 1.1, ease: 'power2.inOut', stagger: 0.15 })
+      .from('.lm-orbit', { drawSVG: '50% 50%', duration: 0.9, ease: 'power3.out' }, '-=0.5')
+      .to('.lm-fill', { opacity: 1, duration: 0.5 }, '-=0.2')
+      .to('.lm-lines', { opacity: 0, duration: 0.4 }, '<');
+  } else {
+    tl.to('.lm-fill', { opacity: 1, duration: 0.6 });
+  }
+  return tl;
 })();
 
-/* ================= Hero name: weight follows the cursor ================= */
-function startHero() {
-  const letters = $$('.hn-row > span:not(.hn-spark)');
-  letters.forEach((l, i) => { l.style.setProperty('--i', i); if (!reduced) l.classList.add('in'); });
-  if (reduced) { letters.forEach(l => l.style.setProperty('--w', 500)); return; }
+let sceneReady = false;
+document.addEventListener('amara:progress', e => {
+  const r = Math.max(0, Math.min(1, e.detail?.ratio || 0));
+  const bar = $('#loader-bar'); if (bar) bar.style.width = (r * 100).toFixed(0) + '%';
+});
+document.addEventListener('amara:ready', () => { sceneReady = true; finishLoader(); });
+setTimeout(() => finishLoader(true), 7000); // never hold the page hostage
 
-  const cur = letters.map(() => 400);
-  let px = -9999, py = -9999, active = false, t0 = performance.now();
+function finishLoader(force) {
+  if (heroStarted) return;
+  if (!force && !sceneReady) return;
+  const go = () => {
+    if (heroStarted) return;
+    heroStarted = true;
+    try { sessionStorage.setItem('amara-loaded', '1'); } catch (e) {}
+    if (loader && G && !document.documentElement.classList.contains('no-loader')) {
+      G.to(loader, { clipPath: 'inset(0 0 100% 0)', duration: 1.1, ease: EASE, onComplete: () => loader.remove() });
+    } else if (loader) loader.remove();
+    heroIntro();
+  };
+  if (loaderTl && loaderTl.isActive()) loaderTl.eventCallback('onComplete', go); else go();
+}
+if (!loaderTl) { /* no loader: start as soon as the scene says it is ready, or shortly after */ setTimeout(() => finishLoader(true), 900); }
+
+/* ================= Hero ================= */
+const nameLetters = $$('.hero-name > span');
+function heroIntro() {
+  emit('amara:wave');
+  if (!G || reduced) { nameLetters.forEach(l => l.style.setProperty('--w', 500)); startKinetic(); return; }
+  const tl = G.timeline({ defaults: { ease: 'expo.out' } });
+  tl.from(nameLetters, { yPercent: 110, duration: 1.3, stagger: 0.06 })
+    .to('.hero-kicker, .hero-meta > .mono:first-child', { duration: 1.2, scrambleText: { text: '{original}', chars: 'upperCase', speed: 0.6 }, stagger: 0.1 }, 0.2)
+    .from('.hero-line, .hero-copy, .scroll-cue, .hero-hint', { y: 24, opacity: 0, duration: 1, stagger: 0.08 }, 0.45)
+    .add(startKinetic, 0.9);
+  // Letters drift apart as you scroll away.
+  G.to(nameLetters, {
+    yPercent: i => -30 - i * 18, opacity: 0.15, ease: 'none', stagger: 0.02,
+    scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true }
+  });
+}
+
+/* Kinetic name: weight follows the cursor (Sora variable font). */
+function startKinetic() {
+  if (reduced) return;
+  const cur = nameLetters.map(() => 400);
+  let px = -9999, py = -9999, active = false;
+  const t0 = performance.now();
   addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { px = e.clientX; py = e.clientY; active = true; } }, { passive: true });
   document.addEventListener('pointerleave', () => { active = false; });
-
-  (function loop(now) {
-    const heroVisible = scrollY < innerHeight * 1.1;
-    if (heroVisible) {
-      letters.forEach((l, i) => {
+  const tick = () => {
+    if (scrollY < innerHeight * 1.2) {
+      const now = performance.now();
+      nameLetters.forEach((l, i) => {
         let target;
         if (active) {
           const r = l.getBoundingClientRect();
           const d = Math.hypot(px - (r.left + r.width / 2), py - (r.top + r.height / 2));
-          target = 140 + 760 * Math.max(0, 1 - d / (innerWidth * 0.32));
-        } else {
-          // Idle "breathing" wave for touch screens and when the mouse is away.
-          target = 420 + 300 * Math.sin((now - t0) / 900 - i * 0.7);
-        }
+          target = 120 + 680 * Math.max(0, 1 - d / (innerWidth * 0.3));
+        } else target = 380 + 260 * Math.sin((now - t0) / 900 - i * 0.7);
         cur[i] = lerp(cur[i], target, 0.12);
         l.style.setProperty('--w', cur[i].toFixed(0));
       });
     }
-    requestAnimationFrame(loop);
-  })(t0);
+  };
+  if (G) G.ticker.add(tick); else (function loop() { tick(); requestAnimationFrame(loop); })();
 }
 
-/* ================= Live status, clock, theme ================= */
+/* ================= Live status, clock ================= */
 function statusText() {
   const h = lagosHour(), t = lagosTime();
   const mood = h < 5 ? 'probably still debugging' : h < 9 ? 'morning, coffee first' : h < 13 ? 'deep in focus' : h < 18 ? 'building in the afternoon' : h < 22 ? 'evening build session' : 'night owl mode';
-  return `Lagos ${t} — ${mood}`;
+  return `Lagos ${t} · ${mood}`;
 }
+let lastStatus = '';
 function tickClock() {
-  $('#status-line').textContent = statusText();
+  const next = statusText(), el = $('#status-line');
+  if (next !== lastStatus) {
+    if (G && lastStatus && !reduced) G.to(el, { duration: 0.8, scrambleText: { text: next, chars: '0123456789:·', speed: 0.5 } });
+    else el.textContent = next;
+    lastStatus = next;
+  }
   $('#clock').textContent = lagosTime();
 }
 tickClock(); setInterval(tickClock, 15000);
 $('#year').textContent = new Date().getFullYear();
 
-function setTheme(next, announce) {
+/* ================= Theme: circular wipe from the toggle ================= */
+function setTheme(next) {
   document.documentElement.dataset.theme = next;
-  $('meta[name="theme-color"]').content = next === 'night' ? '#0f0e0c' : '#f2ede3';
+  $('meta[name="theme-color"]').content = next === 'night' ? '#1A1D2E' : '#F9FAFB';
   try { localStorage.setItem('amara-theme', next); } catch (e) {}
-  if (announce) toast(next === 'night' ? 'Lights off' : 'Lights on');
 }
-function toggleTheme() { setTheme(document.documentElement.dataset.theme === 'night' ? 'day' : 'night', true); }
-$('#theme-toggle').addEventListener('click', toggleTheme);
+function toggleTheme(origin) {
+  const next = document.documentElement.dataset.theme === 'night' ? 'day' : 'night';
+  const wipe = $('#theme-wipe');
+  if (!G || reduced) { setTheme(next); return; }
+  const r = (origin || $('#theme-toggle')).getBoundingClientRect();
+  const x = r.left + r.width / 2, y = r.top + r.height / 2;
+  wipe.style.background = next === 'night' ? '#1A1D2E' : '#F9FAFB';
+  G.timeline()
+    .set(wipe, { visibility: 'visible', clipPath: `circle(0px at ${x}px ${y}px)` })
+    .to(wipe, { clipPath: `circle(${Math.hypot(innerWidth, innerHeight)}px at ${x}px ${y}px)`, duration: 0.7, ease: 'power3.in' })
+    .add(() => setTheme(next))
+    .to(wipe, { opacity: 0, duration: 0.45, ease: 'power1.out' }, '+=0.05')
+    .set(wipe, { visibility: 'hidden', opacity: 1 });
+}
+$('#theme-toggle').addEventListener('click', e => toggleTheme(e.currentTarget));
 
 /* ================= Rotating word ================= */
 (function swapper() {
   const box = $('#swap'); let i = 0;
-  if (reduced) return;
+  if (reduced || !G) return;
   setInterval(() => {
     const old = $('.swap-word', box);
     i = (i + 1) % swaps.length;
     const nw = document.createElement('span');
-    nw.className = 'swap-word in'; nw.textContent = swaps[i];
-    old.classList.add('out');
+    nw.className = 'swap-word'; nw.textContent = swaps[i];
     box.appendChild(nw);
-    setTimeout(() => old.remove(), 600);
-  }, 2800);
+    G.timeline()
+      .to(old, { yPercent: -110, opacity: 0, duration: 0.6, ease: 'power3.in', onComplete: () => old.remove() })
+      .from(nw, { yPercent: 110, duration: 0.8, ease: 'expo.out' }, 0.25);
+  }, 3000);
 })();
 
-/* ================= Marquee ================= */
+/* ================= Marquee: speed and direction follow scroll velocity ================= */
 (function marquee() {
-  const once = stack.map(s => `<span>${s}</span><i>✳</i>`).join('');
-  $('.marquee-track').innerHTML = once + once;
+  const track = $('.marquee-track');
+  const once = stack.map(s => `<span>${s}</span><i></i>`).join('');
+  track.innerHTML = once + once;
+  if (!G || reduced) return;
+  track.style.animation = 'none';
+  const loop = G.to(track, { xPercent: -50, duration: 32, ease: 'none', repeat: -1 });
+  let boost = 0, dir = 1;
+  ScrollTrigger.create({
+    onUpdate: self => {
+      dir = self.direction;
+      boost = Math.min(6, Math.abs(self.getVelocity()) / 300);
+    }
+  });
+  G.ticker.add(() => {
+    boost *= 0.92;
+    loop.timeScale(lerp(loop.timeScale(), dir * (1 + boost), 0.1));
+    G.set(track, { skewX: -boost * 1.5 * dir });
+  });
 })();
 
 /* ================= Project index ================= */
 const index = $('#project-index');
 index.innerHTML = projects.map((p, i) => `
   <li data-cat="${p.cat}" class="reveal">
-    <button class="row" data-project="${p.id}" data-cursor="View" aria-label="Open case study: ${esc(p.name)}">
+    <button class="row" data-project="${p.id}" data-cursor="Open" aria-label="Open case study: ${esc(p.name)}">
       <span class="row-num">${String(i + 1).padStart(2, '0')}</span>
-      <span class="row-name"><span class="row-swatch" style="background:${p.color}" aria-hidden="true"></span>${esc(p.name)}</span>
+      <span class="row-name">${esc(p.name)}</span>
       <span class="row-meta"><b>${esc(p.category)}</b><span>${esc(p.subtitle)}</span></span>
       <span class="row-arrow" aria-hidden="true">↗</span>
     </button>
   </li>`).join('');
 
+const shapeTag = $('#shape-tag');
+function showShapeTag(p) {
+  if (!p) { shapeTag.classList.remove('on'); return; }
+  const text = `${p.modelLabel}.glb · ${p.modelWhy}`;
+  shapeTag.classList.add('on');
+  if (G && !reduced) G.to(shapeTag, { duration: 0.7, scrambleText: { text, chars: 'lowerCase', speed: 0.8 } });
+  else shapeTag.textContent = text;
+}
+
+let activeRow = null;
+function activateRow(row) {
+  if (row === activeRow) return;
+  if (activeRow) activeRow.classList.remove('is-active');
+  activeRow = row;
+  if (!row) return;
+  row.classList.add('is-active');
+  const p = projects.find(q => q.id === row.dataset.project);
+  emit('amara:shape', { shape: p.model, layout: 'work' });
+  showShapeTag(p);
+}
+index.addEventListener('pointerover', e => { const r = e.target.closest('.row'); if (r) activateRow(r); });
+index.addEventListener('focusin', e => { const r = e.target.closest('.row'); if (r) activateRow(r); });
+index.addEventListener('click', e => { const r = e.target.closest('[data-project]'); if (r) openCase(r.dataset.project, r); });
+
+// Touch screens: the row nearest the middle of the screen drives the scene.
+if (!finePointer && G) {
+  $$('.row', index).forEach(row => ScrollTrigger.create({ trigger: row, start: 'top 55%', end: 'bottom 45%', onToggle: s => s.isActive && activateRow(row) }));
+}
+
+/* Filters animate with Flip */
 $$('.filters button').forEach(btn => btn.addEventListener('click', () => {
   $$('.filters button').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
-  const f = btn.dataset.filter;
-  $$('#project-index li').forEach(li => li.classList.toggle('is-hidden', f !== 'all' && li.dataset.cat !== f));
+  const f = btn.dataset.filter, items = $$('#project-index li');
+  const state = G && window.Flip ? Flip.getState(items) : null;
+  items.forEach(li => li.classList.toggle('is-hidden', f !== 'all' && li.dataset.cat !== f));
+  if (state) Flip.from(state, { duration: 0.7, ease: 'expo.inOut', absolute: true, onEnter: el => G.fromTo(el, { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6 }), onLeave: el => G.to(el, { opacity: 0, duration: 0.3 }) });
+  if (G) ScrollTrigger.refresh();
 }));
 
-index.addEventListener('click', e => {
-  const row = e.target.closest('[data-project]');
-  if (row) openCase(row.dataset.project, row);
-});
-
-/* Floating preview that trails the cursor */
-(function preview() {
-  if (!finePointer) return;
-  const wrap = $('#preview'), card = $('#preview-card');
-  let x = innerWidth / 2, y = innerHeight / 2, tx = x, ty = y, vx = 0, current = null;
-  addEventListener('pointermove', e => { tx = e.clientX; ty = e.clientY; }, { passive: true });
-  index.addEventListener('pointerover', e => {
-    const row = e.target.closest('[data-project]');
-    if (!row || row.dataset.project === current) return;
-    current = row.dataset.project;
-    const p = projects.find(q => q.id === current);
-    card.style.setProperty('--pc', p.color);
-    card.style.setProperty('--pi', p.ink);
-    card.innerHTML = `
-      <div class="pv-rings"><i style="width:120%;aspect-ratio:1;left:-10%;top:30%"></i><i style="width:80%;aspect-ratio:1;left:40%;top:-10%"></i></div>
-      <div class="pv-top"><span>${esc(p.name)}</span><span>${String(projects.indexOf(p) + 1).padStart(2, '0')} / 06</span></div>
-      <div class="pv-mark">${esc(p.mark)}</div>
-      <p class="pv-sub">${esc(p.subtitle)}</p>`;
-    wrap.classList.add('on');
+/* ================= Section choreography (ScrollTrigger) ================= */
+let currentSection = 'hero';
+function sectionShape(name) {
+  if (name === 'work') return activeRow ? projects.find(p => p.id === activeRow.dataset.project).model : 'robot';
+  return { hero: 'robot', about: 'logo', contact: 'robot' }[name] || 'robot';
+}
+function enterSection(name) {
+  if (currentSection === name) return;
+  currentSection = name;
+  emit('amara:shape', { shape: sectionShape(name), layout: name });
+  showShapeTag(name === 'work' && activeRow ? projects.find(p => p.id === activeRow.dataset.project) : null);
+  if (name === 'contact') emit('amara:wave');
+}
+if (G) {
+  [['.hero', 'hero'], ['#work', 'work'], ['#about', 'about'], ['#contact', 'contact']].forEach(([sel, name]) => {
+    ScrollTrigger.create({ trigger: sel, start: 'top 55%', end: 'bottom 55%', onToggle: s => s.isActive && enterSection(name) });
   });
-  index.addEventListener('pointerleave', () => { wrap.classList.remove('on'); current = null; });
-  addEventListener('scroll', () => {
-    const el = document.elementFromPoint(tx, ty);
-    if (!el || !index.contains(el)) { wrap.classList.remove('on'); current = null; }
-  }, { passive: true });
-  (function loop() {
-    const nx = lerp(x, tx, reduced ? 1 : 0.14), ny = lerp(y, ty, reduced ? 1 : 0.14);
-    vx = nx - x; x = nx; y = ny;
-    wrap.style.transform = `translate3d(${x}px, ${y}px, 0)`;
-    card.style.setProperty('--tilt', `${Math.max(-12, Math.min(12, vx * 0.6))}deg`);
-    requestAnimationFrame(loop);
-  })();
-})();
+
+  // Headings: SplitText with masked lines, characters rise in.
+  $$('.section-head h2, .contact-title').forEach(h => {
+    const split = SplitText.create(h, { type: 'lines,chars', mask: 'lines', linesClass: 'split-line', charsClass: 'split-char', autoSplit: true,
+      onSplit: self => G.from(self.chars, { yPercent: 120, rotate: 8, duration: 1.2, ease: 'expo.out', stagger: 0.018, scrollTrigger: { trigger: h, start: 'top 85%' } })
+    });
+  });
+
+  // About statement: words light up as you scroll (scrubbed).
+  const statement = $('#statement');
+  const hot = new Set(['useful', 'full-stack', 'AI', 'cybersecurity', 'whole', 'product']);
+  SplitText.create(statement, { type: 'words', wordsClass: 'word', autoSplit: true, onSplit: self => {
+    self.words.forEach(w => { if (hot.has(w.textContent.replace(/[^\w-]/g, ''))) w.classList.add('hot'); });
+    return G.to(self.words, { opacity: 1, stagger: 0.1, ease: 'none', scrollTrigger: { trigger: statement, start: 'top 80%', end: 'bottom 45%', scrub: true } });
+  } });
+
+  // Everything else marked .reveal: batched fade-up.
+  ScrollTrigger.batch('.reveal', {
+    start: 'top 88%',
+    onEnter: els => G.fromTo(els, { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 1, ease: 'expo.out', stagger: 0.08, overwrite: true })
+  });
+  addEventListener('load', () => ScrollTrigger.refresh());
+}
 
 /* ================= Case study ================= */
 const caseDlg = $('#case');
@@ -259,11 +402,13 @@ function openCase(id, trigger) {
   const p = projects[i], next = projects[(i + 1) % projects.length];
   if (trigger) caseTrigger = trigger;
   $('#case-inner').innerHTML = `
-    <header class="case-hero" style="--pc:${p.color};--pi:${p.ink}">
-      <div class="case-bar"><span class="mono">${String(i + 1).padStart(2, '0')} / ${esc(p.category)}</span><button class="case-close" data-close>Close ×</button></div>
-      <span class="case-mark" aria-hidden="true">${esc(p.mark)}</span>
-      <h2 class="case-title" id="case-title">${esc(p.name)}</h2>
-      <p class="case-sub">${esc(p.subtitle)}</p>
+    <header class="case-hero">
+      <div class="case-bar"><span class="mono">${String(i + 1).padStart(2, '0')} / ${esc(p.category)}</span><button class="case-close" data-close data-cursor="Close">Close ×</button></div>
+      <div class="case-heading">
+        <p class="mono case-model">${esc(p.modelLabel)}.glb · ${esc(p.modelWhy)}</p>
+        <h2 class="case-title" id="case-title">${esc(p.name)}</h2>
+        <p class="case-sub">${esc(p.subtitle)}</p>
+      </div>
     </header>
     <div class="case-body">
       <p class="case-summary">${esc(p.summary)}</p>
@@ -274,87 +419,85 @@ function openCase(id, trigger) {
       </div>
       <ul class="case-tags" aria-label="Technologies">${p.tags.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
       <div class="case-actions">
-        ${p.link ? `<a class="btn" href="${p.link}" target="_blank" rel="noopener noreferrer">${esc(p.linkLabel)} <span aria-hidden="true">↗</span></a>` : `<span class="case-note">No public link yet. Ask me about it on GitHub.</span>`}
-        <button class="next-btn" data-next="${next.id}"><small>Next project</small><strong>${esc(next.name)} →</strong></button>
+        ${p.link ? `<a class="btn" href="${p.link}" target="_blank" rel="noopener noreferrer" data-cursor="Visit">${esc(p.linkLabel)} <span aria-hidden="true">↗</span></a>` : `<span class="case-note">No public link yet. Ask me about it on GitHub.</span>`}
+        <button class="next-btn" data-next="${next.id}" data-cursor="Next"><small>Next project</small><strong>${esc(next.name)} →</strong></button>
       </div>
     </div>`;
-  if (!caseDlg.open) caseDlg.showModal();
+  const wasOpen = caseDlg.open;
+  if (!wasOpen) {
+    caseDlg.showModal();
+    document.documentElement.classList.add('case-open');
+    if (smoother) smoother.paused(true);
+  }
   caseDlg.scrollTop = 0;
-  $('.case-close', caseDlg).focus();
+  emit('amara:shape', { shape: p.model, layout: 'case' });
+  $('.case-close', caseDlg).focus({ preventScroll: true });
   if (location.hash !== '#' + id) history.replaceState(null, '', '#' + id);
+
+  if (G && !reduced) {
+    const title = $('.case-title', caseDlg);
+    const split = SplitText.create(title, { type: 'chars', charsClass: 'split-char' });
+    G.timeline({ defaults: { ease: 'expo.out' } })
+      .fromTo(caseDlg, { opacity: wasOpen ? 1 : 0 }, { opacity: 1, duration: 0.4, ease: 'power1.out' })
+      .from(split.chars, { yPercent: 110, opacity: 0, duration: 1.1, stagger: 0.03 }, 0.1)
+      .from('.case-model, .case-sub', { y: 20, opacity: 0, duration: 0.9, stagger: 0.08 }, 0.3)
+      .from('.case-body', { clipPath: 'inset(18% 0 0 0)', y: 80, duration: 1.2, clearProps: 'transform,clipPath,translate,rotate,scale' }, 0.2);
+  }
+}
+function closeCase() {
+  if (!caseDlg.open) return;
+  const done = () => { caseDlg.close(); };
+  if (G && !reduced) G.to(caseDlg, { opacity: 0, duration: 0.35, ease: 'power1.in', onComplete: done }); else done();
 }
 caseDlg.addEventListener('click', e => {
-  if (e.target.closest('[data-close]')) caseDlg.close();
+  if (e.target.closest('[data-close]')) closeCase();
   const n = e.target.closest('[data-next]');
   if (n) openCase(n.dataset.next);
 });
+caseDlg.addEventListener('cancel', e => { e.preventDefault(); closeCase(); });
 caseDlg.addEventListener('close', () => {
+  document.documentElement.classList.remove('case-open');
+  if (smoother) smoother.paused(false);
+  if (G) G.set(caseDlg, { clearProps: 'opacity' });
   history.replaceState(null, '', location.pathname + location.search);
+  emit('amara:shape', { shape: sectionShape(currentSection), layout: currentSection });
   if (caseTrigger) caseTrigger.focus({ preventScroll: true });
 });
-// Deep links like /#gideon open the case study directly.
-if (projects.some(p => '#' + p.id === location.hash)) setTimeout(() => openCase(location.hash.slice(1)), 400);
+if (projects.some(p => '#' + p.id === location.hash)) setTimeout(() => openCase(location.hash.slice(1)), 600);
 
-/* ================= Scroll: reveals + lit statement ================= */
-const io = new IntersectionObserver(entries => entries.forEach(en => {
-  if (en.isIntersecting) { en.target.classList.add('seen'); io.unobserve(en.target); }
-}), { rootMargin: '0px 0px -8% 0px' });
-$$('.reveal').forEach(el => io.observe(el));
-
-(function statement() {
-  const el = $('#statement');
-  const hot = new Set(['useful', 'full-stack', 'AI', 'cybersecurity,', 'whole', 'product:']);
-  el.innerHTML = el.textContent.trim().split(/\s+/).map(w => `<span class="w${hot.has(w) ? ' hot' : ''}">${esc(w)}</span>`).join(' ');
-  const words = $$('.w', el);
-  if (reduced) { words.forEach(w => w.classList.add('lit')); return; }
-  let ticking = false;
-  function update() {
-    ticking = false;
-    const r = el.getBoundingClientRect();
-    const p = Math.min(1, Math.max(0, (innerHeight * 0.85 - r.top) / (r.height + innerHeight * 0.35)));
-    const n = Math.round(p * words.length);
-    words.forEach((w, i) => w.classList.toggle('lit', i < n));
-  }
-  addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
-  update();
-})();
-
-/* ================= Cursor ================= */
+/* ================= Cursor + magnetic button (gsap.quickTo) ================= */
 (function cursor() {
   if (!finePointer) return;
   const c = $('#cursor'), label = $('#cursor-label');
-  let x = -100, y = -100, tx = x, ty = y;
-  addEventListener('pointermove', e => { tx = e.clientX; ty = e.clientY; c.classList.add('is-on'); }, { passive: true });
+  const xTo = G ? G.quickTo(c, 'x', { duration: 0.35, ease: 'power3' }) : v => (c.style.left = v + 'px');
+  const yTo = G ? G.quickTo(c, 'y', { duration: 0.35, ease: 'power3' }) : v => (c.style.top = v + 'px');
+  addEventListener('pointermove', e => { xTo(e.clientX); yTo(e.clientY); c.classList.add('is-on'); }, { passive: true });
   document.addEventListener('pointerleave', () => c.classList.remove('is-on'));
   document.addEventListener('pointerover', e => {
     const t = e.target.closest('[data-cursor]');
-    if (t) { label.textContent = t.dataset.cursor; c.classList.add('is-big'); }
-    else c.classList.remove('is-big');
+    if (t) { label.textContent = t.dataset.cursor; c.classList.add('is-big'); } else c.classList.remove('is-big');
   });
-  (function loop() {
-    x = lerp(x, tx, reduced ? 1 : 0.22); y = lerp(y, ty, reduced ? 1 : 0.22);
-    c.style.transform = `translate3d(${x}px, ${y}px, 0)`;
-    requestAnimationFrame(loop);
-  })();
 })();
-
-/* ================= Magnetic button ================= */
 (function magnet() {
   const m = $('#magnet');
-  if (!finePointer || reduced) return;
+  if (!finePointer || reduced || !G) return;
+  const mx = G.quickTo(m, 'x', { duration: 0.6, ease: 'elastic.out(1, 0.4)' }), my = G.quickTo(m, 'y', { duration: 0.6, ease: 'elastic.out(1, 0.4)' });
+  const ix = G.quickTo(m.firstElementChild, 'x', { duration: 0.6, ease: 'elastic.out(1, 0.4)' }), iy = G.quickTo(m.firstElementChild, 'y', { duration: 0.6, ease: 'elastic.out(1, 0.4)' });
   m.addEventListener('pointermove', e => {
     const r = m.getBoundingClientRect();
     const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
-    m.style.transform = `translate(${dx * 0.35}px, ${dy * 0.35}px)`;
-    m.firstElementChild.style.transform = `translate(${dx * 0.15}px, ${dy * 0.15}px)`;
+    mx(dx * 0.4); my(dy * 0.4); ix(dx * 0.18); iy(dy * 0.18);
   });
-  m.addEventListener('pointerleave', () => { m.style.transform = ''; m.firstElementChild.style.transform = ''; });
+  m.addEventListener('pointerleave', () => { mx(0); my(0); ix(0); iy(0); });
 })();
 $('#copy-link').addEventListener('click', copyProfile);
 
+/* Nav links scramble on hover */
+if (G && !reduced) $$('.topbar nav a').forEach(a => a.addEventListener('pointerenter', () => G.to(a, { duration: 0.5, scrambleText: { text: a.textContent, chars: 'lowerCase', speed: 1 } })));
+
 /* ================= Command palette ("Ask") ================= */
 const pal = $('#palette'), input = $('#palette-input'), list = $('#palette-list'), answer = $('#palette-answer');
-const go = sel => () => { pal.close(); document.querySelector(sel).scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' }); };
+const go = sel => () => { pal.close(); scrollToTarget(sel); };
 const commands = [
   ...projects.map(p => ({ label: `Open ${p.name}`, hint: 'Project', keys: `${p.name} ${p.category} ${p.tags.join(' ')}`, run: () => { pal.close(); openCase(p.id, $('#ask-open')); } })),
   { label: 'Jump to work', hint: 'Go', keys: 'projects portfolio', run: go('#work') },
@@ -362,19 +505,21 @@ const commands = [
   { label: 'Jump to contact', hint: 'Go', keys: 'hire email reach talk', run: go('#contact') },
   { label: 'Open GitHub', hint: 'Link', keys: 'code repos profile', run: () => { pal.close(); open(GITHUB, '_blank', 'noopener'); } },
   { label: 'Copy GitHub profile link', hint: 'Action', keys: 'share', run: () => { pal.close(); copyProfile(); } },
+  { label: 'Make the robot wave', hint: 'Fun', keys: 'robot wave hello gideon', run: () => { pal.close(); emit('amara:wave'); } },
   { label: 'Switch light / dark', hint: 'Action', keys: 'theme mode night day', run: () => { pal.close(); toggleTheme(); } }
 ];
 const answers = [
-  { re: /\b(who|about|amara|yourself)\b/i, a: "Amarachukwu Onuoha: a full-stack software engineer in Nigeria and a Software Engineering student at Augustine University. Web products, AI integration and cybersecurity." },
-  { re: /\b(stack|tech|tools|language|use)\b/i, a: 'Mostly Next.js, React and TypeScript on the front, Node.js, MongoDB and Python behind, and Tauri, Rust and SQLite for desktop work.' },
+  { re: /\b(who|about|amara|yourself)\b/i, a: 'Amarachukwu Onuoha: a full-stack software engineer in Nigeria and a Software Engineering student at Augustine University. Web products, AI integration and cybersecurity.' },
+  { re: /\b(stack|tech|tools|language)\b/i, a: 'Mostly Next.js, React and TypeScript on the front, Node.js, MongoDB and Python behind, and Tauri, Rust and SQLite for desktop work.' },
   { re: /\b(where|based|location|time)\b/i, a: () => `Nigeria. It's ${lagosTime()} in Lagos right now.` },
   { re: /\b(hire|contact|email|reach|work with|available)\b/i, a: 'The best way to reach Amara is through GitHub: github.com/urex014.' },
   { re: /\b(now|current|working on|building)\b/i, a: 'Right now: building Gideon, a desktop AI assistant, and connecting product flows across the full stack.' },
+  { re: /\b(robot|3d|webgl|model|models|particles)\b/i, a: 'The scene is WebGL with custom shaders. The models are open-licensed glTF files (credited in the README), sampled into particles on the GPU.' },
   { re: /\b(ai|gideon|assistant)\b/i, a: 'Gideon is a desktop assistant that expands from a small notch. Tauri and React on top, a Python AI service and SQLite underneath.' },
-  { re: /\b(security|nvas|network)\b/i, a: 'NVAS is a network vulnerability assessment system, built for authorized testing and learning during a SIWES placement.' }
+  { re: /\b(security|nvas|network)\b/i, a: 'NVAS is a network vulnerability assessment system, built for authorized testing and learning during a SIWES placement.' },
+  { re: /\b(logo|mark)\b/i, a: 'The mark is an A with an orbiting O: Amarachukwu Onuoha. The orbit passes behind the A at the top and in front of it at the bottom.' }
 ];
 let shown = [], sel = 0;
-
 function renderPalette() {
   const q = input.value.trim().toLowerCase();
   const hit = q.length > 2 && answers.find(x => x.re.test(q));
@@ -403,7 +548,7 @@ input.addEventListener('keydown', e => {
 list.addEventListener('click', e => { const li = e.target.closest('li'); if (li) shown[+li.dataset.i].run(); });
 pal.addEventListener('click', e => { if (e.target === pal) pal.close(); });
 
-/* ================= Keyboard shortcuts + easter egg ================= */
+/* ================= Keyboard shortcuts + easter eggs ================= */
 let typed = '';
 addEventListener('keydown', e => {
   const inField = /INPUT|TEXTAREA/.test(document.activeElement.tagName);
@@ -412,6 +557,6 @@ addEventListener('keydown', e => {
   }
   if (inField || e.metaKey || e.ctrlKey || e.key.length !== 1) return;
   typed = (typed + e.key.toLowerCase()).slice(-6);
-  if (typed.endsWith('gideon')) { toast('✳ Gideon says hi. Still in beta, like all of us.'); typed = ''; }
+  if (typed.endsWith('gideon')) { emit('amara:wave'); toast('Gideon says hi. Still in beta, like all of us.'); typed = ''; }
   if (typed.endsWith('lagos')) { toast(`It's ${lagosTime()} in Lagos. Probably hot.`); typed = ''; }
 });
