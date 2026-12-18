@@ -20,8 +20,8 @@
   <g fill="#F9FAFB" mask="url(#sc-legs)"><path d="M50 6 50 37 26.5 92 11.5 92Z"/><path d="M50 6 88.5 92 73.5 92 50 37Z"/></g>
   <path transform="translate(50 60) rotate(-12)" d="M-40 0A40 11 0 0 0 40 0" fill="none" stroke="#7DE2DF" stroke-width="6" stroke-linecap="round"/>
 </svg>
-  <text x="76" y="118" font-family="Sora, Arial, sans-serif" font-size="30" font-weight="600" fill="#F9FAFB" letter-spacing="-1">amara</text>
-  <text x="72" y="300" font-family="Sora, Arial, sans-serif" font-size="112" font-weight="300" fill="#F9FAFB" letter-spacing="-7">Small ideas.</text>
-  <text x="72" y="410" font-family="Sora, Arial, sans-serif" font-size="112" font-weight="300" fill="#7DE2DF" letter-spacing="-7">Real things.</text>
-  <text x="78" y="520" font-family="'JetBrains Mono', monospace" font-size="20" fill="#9aa3b5" letter-spacing="2">AMARACHUKWU ONUOHA · FULL-STACK SOFTWARE ENGINEER</text>
+  <text x="76" y="118" font-family="'SF Pro Display', 'Inter Display', Inter, Arial, sans-serif" font-size="32" font-weight="700" fill="#F9FAFB" letter-spacing="-1">amara</text>
+  <text x="72" y="300" font-family="'SF Pro Display', 'Inter Display', Inter, Arial, sans-serif" font-size="112" font-weight="700" fill="#F9FAFB" letter-spacing="-5">Small ideas.</text>
+  <text x="72" y="410" font-family="'SF Pro Display', 'Inter Display', Inter, Arial, sans-serif" font-size="112" font-weight="700" fill="#7DE2DF" letter-spacing="-5">Real things.</text>
+  <text x="78" y="520" font-family="'SF Pro Text', Inter, Arial, sans-serif" font-size="26" font-weight="600" fill="#9aa3b5">Amarachukwu Onuoha · Full-stack software engineer</text>
 </svg>

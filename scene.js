@@ -273,7 +273,8 @@ const composer = new EffectComposer(renderer);
 composer.setPixelRatio(DPR);
 composer.setSize(innerWidth, innerHeight);
 composer.addPass(new RenderPass(scene, camera));
-const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.7, 0.6, 0.1); 
+const bloomScale = mobile ? 0.5 : 1;   // half-resolution bloom on phones
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth * bloomScale, innerHeight * bloomScale), mobile ? 0.4 : 0.7, 0.6, 0.1); 
 composer.addPass(bloom);
 const fx = new ShaderPass({
   uniforms: { tDiffuse: { value: null }, uTime: shared.uTime, uDay: shared.uDay, uVel: { value: 0 }, uRes: { value: new THREE.Vector2(innerWidth, innerHeight) } },
@@ -516,13 +517,13 @@ function stageLayout() {
 }
 function layoutFor(name) {
   if (name === 'hero') { const st = stageLayout(); if (st) return st; }
-  if (mobile) return { hero: { x: 0, y: 0.74, s: 0.55, a: 0.8 }, case: { x: 0, y: 0.9, s: 0.62, a: 0.85 } }[name] || { x: 0, y: 0.2, s: 0.75, a: 0.3 };
+  if (mobile) return { hero: { x: 0, y: 0.74, s: 0.55, a: 0.8 }, case: { x: 0, y: 0.9, s: 0.62, a: 0.85 } }[name] || { x: 0, y: 0.2, s: 0.75, a: 0.2 };
   const vw = viewWidth();
   return {
     hero: { x: vw * 0.2, y: -0.05, s: 1, a: 1 },
     work: { x: vw * 0.27, y: 0, s: 0.95, a: 1 },
     about: { x: vw * 0.25, y: 0.05, s: 1, a: 0.9 },
-    contact: { x: vw * 0.25, y: -0.05, s: 1, a: 1 },
+    contact: { x: vw * 0.31, y: -0.1, s: 0.82, a: 1 },
     case: { x: vw * 0.22, y: 0.25, s: 1.05, a: 1 }
   }[name] || { x: 0, y: 0, s: 1, a: 1 };
 }
@@ -588,6 +589,7 @@ function resize() {
   camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight, false);
   composer.setSize(innerWidth, innerHeight);
+  bloom.setSize(innerWidth * bloomScale, innerHeight * bloomScale);
   fx.uniforms.uRes.value.set(innerWidth, innerHeight);
   const t = layoutFor(state.layout); Object.assign(place, t);
 }
@@ -603,7 +605,8 @@ function frame() {
   pointerS.lerp(pointer, 0.06);
 
   // Dissolve amount: 0 = solid hologram, 1 = all particles.
-  const target = state.caseOpen || !robot ? 1 : Math.max(state.reveal, Math.min(1, state.hero * 1.3) * (1 - state.contact));
+  const contact = mobile ? 0 : state.contact;
+  const target = state.caseOpen || !robot ? 1 : Math.max(state.reveal, Math.min(1, state.hero * 1.3) * (1 - contact));
   state.dissolve += (target - state.dissolve) * (reduced ? 1 : 0.12);
   holoMat.uniforms.uDissolve.value = state.dissolve;
   holoMat.uniforms.uAlpha.value = place.a;
@@ -622,7 +625,7 @@ function frame() {
 
   // Rotation: models spin slowly, the robot and logo face the cursor.
   let goal;
-  if (SPIN.has(current) && !reduced && !window.__nospin) { spinAngle += dt * 0.28; goal = spinAngle + pointerS.x * 0.5; }
+  if (SPIN.has(current) && !reduced) { spinAngle += dt * 0.28; goal = spinAngle + pointerS.x * 0.5; }
   else {
     goal = pointerS.x * 0.35;
     spinAngle = rotY;
@@ -677,10 +680,19 @@ loadRobot()
   .finally(() => {
     if (gsap) gsap.ticker.add(frame); else renderer.setAnimationLoop(frame);
     requestAnimationFrame(() => { root.classList.add('gl-ready'); emit('amara:progress', { ratio: 1 }); emit('amara:ready'); });
-    // Warm the other models in the background so hovers feel instant.
-    const queue = Object.keys(MODELS);
-    const next = () => { const n = queue.shift(); if (n) loadModel(n).finally(() => setTimeout(next, 120)); };
-    setTimeout(next, 1200);
+    // Warm the project models once Work comes within reach, so hovers feel instant.
+    // Phones wait for that; desktops also start after a few idle seconds. Save-Data skips the warm-up.
+    let warmed = false;
+    const warm = () => {
+      if (warmed || navigator.connection?.saveData) return;
+      warmed = true;
+      const queue = Object.keys(MODELS);
+      const next = () => { const n = queue.shift(); if (n) loadModel(n).finally(() => setTimeout(next, 120)); };
+      next();
+    };
+    document.addEventListener('amara:preload', warm);
+    if (window.__amaraPreload) warm();
+    if (!mobile) setTimeout(warm, 6000);
   });
 window.amaraScene = { morphTo, setLayout, targets };
 if (location.search.includes("debug")) {

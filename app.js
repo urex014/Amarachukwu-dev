@@ -86,6 +86,7 @@ const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const G = window.gsap;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const finePointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
+const compact = matchMedia('(max-width: 860px), (pointer: coarse)').matches;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const lerp = (a, b, t) => a + (b - a) * t;
 const emit = (name, detail) => document.dispatchEvent(new CustomEvent(name, { detail }));
@@ -249,11 +250,16 @@ tickClock(); setInterval(tickClock, 15000);
 $('#year').textContent = new Date().getFullYear();
 
 /* ================= Theme: circular wipe from the toggle ================= */
-function setTheme(next) {
+function setTheme(next, remember = true) {
   document.documentElement.dataset.theme = next;
-  $('meta[name="theme-color"]').content = next === 'night' ? '#1A1D2E' : '#F9FAFB';
-  try { localStorage.setItem('amara-theme', next); } catch (e) {}
+  if (remember) { try { localStorage.setItem('amara-theme', next); } catch (e) {} }
 }
+// Follow the device's appearance (it may switch at sunset) until the visitor picks one with the toggle.
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', e => {
+  let saved = null;
+  try { saved = localStorage.getItem('amara-theme'); } catch (err) {}
+  if (!saved) setTheme(e.matches ? 'night' : 'day', false);
+});
 function toggleTheme(origin) {
   const next = document.documentElement.dataset.theme === 'night' ? 'day' : 'night';
   const wipe = $('#theme-wipe');
@@ -329,12 +335,14 @@ function showShapeTag(p) {
 }
 
 let activeRow = null;
+let currentSection = 'hero';
 function activateRow(row) {
   if (row === activeRow) return;
   if (activeRow) activeRow.classList.remove('is-active');
   activeRow = row;
   if (!row) return;
   row.classList.add('is-active');
+  if (currentSection !== 'work' && !finePointer) return;   // touch scrolling past rows elsewhere must not change the scene
   const p = projects.find(q => q.id === row.dataset.project);
   emit('amara:shape', { shape: p.model, layout: 'work' });
   showShapeTag(p);
@@ -373,22 +381,24 @@ $$('.filters button').forEach(btn => btn.addEventListener('click', () => {
 }));
 
 /* ================= Section choreography (ScrollTrigger) ================= */
-let currentSection = 'hero';
 function sectionShape(name) {
   if (name === 'work') return activeRow ? projects.find(p => p.id === activeRow.dataset.project).model : 'robot';
-  return { hero: 'robot', about: 'logo', contact: 'robot' }[name] || 'robot';
+  return { hero: 'robot', about: 'logo', contact: compact ? 'logo' : 'robot' }[name] || 'robot';
 }
 function enterSection(name) {
   if (currentSection === name) return;
   currentSection = name;
   emit('amara:shape', { shape: sectionShape(name), layout: name });
   showShapeTag(name === 'work' && activeRow ? projects.find(p => p.id === activeRow.dataset.project) : null);
-  if (name === 'contact') emit('amara:wave');
+  if (name === 'contact' && !compact) emit('amara:wave');
 }
 if (G) {
   [['.hero', 'hero'], ['#work', 'work'], ['#about', 'about'], ['#contact', 'contact']].forEach(([sel, name]) => {
     ScrollTrigger.create({ trigger: sel, start: 'top 55%', end: 'bottom 55%', onToggle: s => s.isActive && enterSection(name) });
   });
+
+  // Project models download only when Work comes within reach (saves data on phones).
+  ScrollTrigger.create({ trigger: '#work', start: 'top bottom', once: true, onEnter: () => { window.__amaraPreload = true; emit('amara:preload'); } });
 
   // Headings: SplitText with masked lines, characters rise in.
   $$('.section-head h2, .contact-title').forEach(h => {
@@ -492,6 +502,7 @@ if (projects.some(p => '#' + p.id === location.hash)) setTimeout(() => openCase(
   const xTo = G ? G.quickTo(c, 'x', { duration: 0.35, ease: 'power3' }) : v => (c.style.left = v + 'px');
   const yTo = G ? G.quickTo(c, 'y', { duration: 0.35, ease: 'power3' }) : v => (c.style.top = v + 'px');
   addEventListener('pointermove', e => { xTo(e.clientX); yTo(e.clientY); c.classList.add('is-on'); }, { passive: true });
+  // Only appears as a labelled bubble over things you can act on; the system pointer does the rest.
   document.addEventListener('pointerleave', () => c.classList.remove('is-on'));
   document.addEventListener('pointerover', e => {
     const t = e.target.closest('[data-cursor]');
@@ -511,6 +522,25 @@ if (projects.some(p => '#' + p.id === location.hash)) setTimeout(() => openCase(
   m.addEventListener('pointerleave', () => { mx(0); my(0); ix(0); iy(0); });
 })();
 $('#copy-link').addEventListener('click', copyProfile);
+
+/* Mobile menu */
+const menuBtn = $('#menu-btn'), menuSheet = $('#menu-sheet');
+function setMenu(open) {
+  if (!menuBtn) return;
+  menuBtn.setAttribute('aria-expanded', String(open));
+  if (open) {
+    menuSheet.hidden = false;
+    if (G && !reduced) G.fromTo(menuSheet, { opacity: 0, scale: 0.92, y: -6 }, { opacity: 1, scale: 1, y: 0, duration: 0.45, ease: 'back.out(1.6)' });
+    $('a', menuSheet).focus({ preventScroll: true });
+  } else if (!menuSheet.hidden) {
+    if (G && !reduced) G.to(menuSheet, { opacity: 0, scale: 0.95, duration: 0.2, ease: 'power2.in', onComplete: () => { menuSheet.hidden = true; } });
+    else menuSheet.hidden = true;
+  }
+}
+menuBtn?.addEventListener('click', () => setMenu(menuBtn.getAttribute('aria-expanded') !== 'true'));
+menuSheet?.addEventListener('click', e => { if (e.target.closest('a')) setMenu(false); });
+document.addEventListener('pointerdown', e => { if (menuSheet && !menuSheet.hidden && !e.target.closest('#menu-sheet, #menu-btn')) setMenu(false); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && menuSheet && !menuSheet.hidden) { setMenu(false); menuBtn.focus(); } });
 
 /* The robot: tap or click the stage to say hi (Enter / Space too). */
 const stageEl = $('#hero-stage');

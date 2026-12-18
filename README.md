@@ -19,7 +19,7 @@ A personal portfolio for Amarachukwu Onuoha, a full-stack software engineer in N
 - Flip: project filters animate between layouts, under an iOS-style segmented control whose thumb springs to the chosen segment.
 - quickTo: custom cursor and an elastic magnetic GitHub button.
 - A marquee whose speed and direction follow your scrolling.
-- A circular theme wipe from the toggle. The site also follows the sun in Lagos: light by day, dark by night.
+- A circular theme wipe from the toggle. The site follows your device's light or dark appearance until you pick one.
 
 **Apple design language** (Human Interface Guidelines as the reference)
 - The system font: SF Pro on Apple devices, Inter Tight elsewhere. Sentence-case labels, semibold eyebrows, tight tracking on large type.
@@ -29,8 +29,13 @@ A personal portfolio for Amarachukwu Onuoha, a full-stack software engineer in N
 
 **Everything else**
 - A command menu (`/` or Ctrl/Cmd+K) to jump around or ask simple questions. Hidden extras: type `gideon` or `lagos`.
+- A glass menu on phones, with Work, About, Contact and GitHub.
 - Full-screen case studies with deep links (for example `/#gideon`).
-- Keyboard navigation, focus styles, reduced-motion support and a static logo fallback when WebGL is unavailable.
+- Keyboard navigation, focus styles, reduced-motion and reduced-transparency support, and a static logo fallback when WebGL is unavailable. Text colours meet WCAG AA contrast, and the page stays readable with JavaScript turned off.
+
+**Performance and sharing**
+- Phones download only the robot at first; the project models load once Work comes into view (never in Save-Data mode). Bloom runs at half resolution on phones.
+- A PNG social preview (`assets/social-card.png`) for WhatsApp, LinkedIn and X, an iPhone home-screen icon, and Person structured data for search engines.
 
 ## The logo
 
@@ -38,7 +43,7 @@ An A with an orbiting O, for Amarachukwu Onuoha. The orbit passes behind the A a
 
 - `assets/logo-mark.svg`: for light backgrounds (Dark Knight and Laguna).
 - `assets/logo-mark-light.svg`: for dark backgrounds (Dr. White and Cold Blue).
-- `assets/favicon.svg` and `assets/social-card.svg`.
+- `assets/favicon.svg`, `assets/apple-touch-icon.png`, and the social preview as `assets/social-card.svg` (source) and `assets/social-card.png` (what gets shared).
 
 Palette: Dr. White `#F9FAFB`, Cold Blue `#7DE2DF`, Laguna `#35ACBE`, Dark Knight `#1A1D2E`.
 
