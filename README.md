@@ -70,7 +70,7 @@ Open `http://localhost:8080`.
 - `styles.css`: layout, day and night themes, and responsive rules.
 - `assets/`: logo, favicon, social preview and models.
 
-To swap a project's model, add a `.glb` to `assets/models/`, register it in `MODELS` in `scene.js`, and set `model` on the project in `app.js`.
+To swap a project's model, add `<name>.glb` to `assets/models/`, add `<name>` to `MODELS` in `scene.js` (with a size and an optional rotation), and set `model: '<name>'` on the project in `app.js`.
 
 ## Dependencies
 

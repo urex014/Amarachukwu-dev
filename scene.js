@@ -27,14 +27,17 @@ const mobile = matchMedia('(max-width: 860px), (pointer: coarse)').matches;
 const COUNT = mobile ? 12000 : 26000;
 const emit = (name, detail) => document.dispatchEvent(new CustomEvent(name, { detail }));
 
-/* Each project model and why it was chosen lives in app.js. Sizes are the target extent in scene units. */
+/* Each project model and why it was chosen lives in app.js. Files are assets/models/<name>.glb;
+   a host can point them elsewhere with window.AMARA_MODELS = { name: url }.
+   Sizes are the target extent in scene units. */
 const MODELS = {
-  lantern: { url: 'assets/models/lantern.glb', size: 3.0 },
-  watch:   { url: 'assets/models/watch.glb',   size: 2.9, rot: [0.1, 0.3, 0] },
-  flower:  { url: 'assets/models/flower.glb',  size: 2.7 },
-  camera:  { url: 'assets/models/camera.glb',  size: 3.0, rot: [0, -0.6, 0] },
-  helmet:  { url: 'assets/models/helmet.glb',  size: 2.6, rot: [0, -0.3, 0] }
+  lantern: { size: 3.0 },
+  watch:   { size: 2.9, rot: [0.1, 0.3, 0] },
+  flower:  { size: 2.7 },
+  camera:  { size: 3.0, rot: [0, -0.6, 0] },
+  helmet:  { size: 2.6, rot: [0, -0.3, 0] }
 };
+const modelUrl = name => (window.AMARA_MODELS && window.AMARA_MODELS[name]) || `assets/models/${name}.glb`;
 
 /* ---------------- GLSL: 3D simplex noise (Ashima Arts, MIT) ---------------- */
 const NOISE = /* glsl */`
@@ -369,7 +372,7 @@ const loading = {};
 function loadModel(name) {
   if (loading[name]) return loading[name];
   const cfg = MODELS[name];
-  loading[name] = gltfLoader.loadAsync(cfg.url).then(gltf => {
+  loading[name] = gltfLoader.loadAsync(modelUrl(name)).then(gltf => {
     const obj = gltf.scene;
     if (cfg.rot) obj.rotation.set(...cfg.rot);
     const t = sampleObject(obj, COUNT);
@@ -418,7 +421,7 @@ async function buildLogo() {
 let robot = null, robotHolder = new THREE.Group(), mixer = null, actions = {}, head = null;
 stage.add(robotHolder);
 async function loadRobot() {
-  const gltf = await gltfLoader.loadAsync('assets/models/robot.glb', xhr => {
+  const gltf = await gltfLoader.loadAsync(modelUrl('robot'), xhr => {
     if (xhr.total) emit('amara:progress', { ratio: 0.15 + 0.8 * xhr.loaded / xhr.total });
   });
   robot = gltf.scene;
