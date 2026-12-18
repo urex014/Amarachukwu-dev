@@ -14,9 +14,7 @@
   <meta property="og:image" content="https://amara-personal-studio.pastelplume15.chatgpt.site/assets/social-card.svg">
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/sora@5/index.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/inter-tight@5/index.css">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5/400.css">
   <link rel="stylesheet" href="styles.css">
   <script>
     // Pick the theme before paint: the site follows the sun in Lagos.
@@ -39,7 +37,6 @@
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollSmoother.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/SplitText.min.js" defer></script>
-  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrambleTextPlugin.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/DrawSVGPlugin.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/Flip.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/CustomEase.min.js" defer></script>
@@ -94,7 +91,10 @@
     </nav>
     <div class="topbar-tools">
       <button class="ask-btn" id="ask-open" aria-label="Open command menu" data-cursor="Ask"><kbd>/</kbd> Ask</button>
-      <button class="theme-btn" id="theme-toggle" aria-label="Switch light and dark" data-cursor="Flip"><span class="sun-moon" aria-hidden="true"></span></button>
+      <button class="theme-btn" id="theme-toggle" aria-label="Switch light and dark" data-cursor="Appearance">
+        <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
+        <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 14.6A8.4 8.4 0 0 1 9.4 3.8a8.4 8.4 0 1 0 10.8 10.8Z"/></svg>
+      </button>
     </div>
   </header>
 
@@ -106,15 +106,18 @@
         <span class="mono status"><span class="pulse" aria-hidden="true"></span><span id="status-line">Lagos</span></span>
       </div>
 
-      <div class="hero-main" data-speed="0.85">
+      <div class="hero-stage" id="hero-stage" role="button" tabindex="0" aria-label="Say hi to Gideon, the robot" data-cursor="Say hi">
+        <svg class="hero-fallback" aria-hidden="true"><use href="#ao"/></svg>
+        <span class="stage-caption" aria-hidden="true"><span class="stage-dot"></span><span class="cap-fine">Gideon follows your cursor. Click to say hi.</span><span class="cap-touch">Tap Gideon to say hi.</span></span>
+      </div>
+
+      <div class="hero-main" data-speed="0.9">
         <p class="mono hero-kicker">Full-stack software engineer</p>
         <h1 class="hero-name" id="hero-name" aria-label="Amara"><span aria-hidden="true">A</span><span aria-hidden="true">m</span><span aria-hidden="true">a</span><span aria-hidden="true">r</span><span aria-hidden="true">a</span></h1>
         <p class="hero-line">I build <span class="swap" id="swap" aria-live="polite"><span class="swap-word">useful web products.</span></span></p>
         <p class="hero-copy">Software Engineering student at Augustine University. Full-stack by default, curious about AI and security, based in Nigeria and building for anywhere.</p>
       </div>
 
-      <svg class="hero-fallback" aria-hidden="true"><use href="#ao"/></svg>
-      <p class="hero-hint mono" aria-hidden="true">Move your cursor. He's watching.</p>
       <a href="#work" class="scroll-cue" data-cursor="Scroll"><span class="mono">Selected work</span><span class="cue-line" aria-hidden="true"></span></a>
     </section>
 
@@ -127,9 +130,9 @@
       <div class="section-head reveal">
         <p class="mono">Selected work</p>
         <h2 id="work-title">Built to be <em>used.</em></h2>
-        <p class="section-note">Hover a project. The particles rebuild themselves as a 3D model for it.</p>
+        <p class="section-note">Hover or tap a project. The particles rebuild themselves as a 3D model for it.</p>
       </div>
-      <div class="filters reveal" role="group" aria-label="Filter projects">
+      <div class="filters reveal" role="group" aria-label="Filter projects"><span class="seg-thumb" aria-hidden="true"></span>
         <button data-filter="all" aria-pressed="true">All <sup>06</sup></button>
         <button data-filter="web" aria-pressed="false">Web products</button>
         <button data-filter="ai" aria-pressed="false">AI &amp; systems</button>
@@ -189,10 +192,10 @@
 
   <dialog class="palette" id="palette" aria-label="Command menu">
     <div class="palette-box">
-      <label class="palette-field"><svg class="palette-mark" aria-hidden="true"><use href="#ao"/></svg><input id="palette-input" type="text" placeholder="Ask something, or jump somewhere…" autocomplete="off" spellcheck="false" aria-controls="palette-list" aria-activedescendant=""></label>
+      <label class="palette-field"><svg class="palette-mark" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><input id="palette-input" type="text" placeholder="Ask something, or jump somewhere…" autocomplete="off" spellcheck="false" aria-controls="palette-list" aria-activedescendant=""></label>
       <div class="palette-answer" id="palette-answer" aria-live="polite" hidden></div>
       <ul class="palette-list" id="palette-list" role="listbox"></ul>
-      <p class="palette-foot mono"><span>↑↓ move</span><span>↵ run</span><span>esc close</span></p>
+      <p class="palette-foot"><span><kbd>↑</kbd><kbd>↓</kbd> to move</span><span><kbd>↵</kbd> to open</span><span><kbd>esc</kbd> to close</span></p>
     </div>
   </dialog>
 

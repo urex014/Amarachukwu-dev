@@ -5,22 +5,27 @@ A personal portfolio for Amarachukwu Onuoha, a full-stack software engineer in N
 ## Features
 
 **WebGL (custom GLSL on top of three.js)**
-- Holographic robot: an imported, animated glTF drawn with a custom shader (fresnel rim, scanlines, a sweep band, flicker). It waves when you arrive and when you reach Contact, and its head follows your cursor.
+- Gideon, the robot: an imported, animated glTF drawn with a custom shader. At night he's a quiet hologram (fresnel rim, fine scanlines, one slow sweep). By day he's white ceramic with a Laguna rim and a soft contact shadow, like a product shot. He materialises on arrival, waves, and his head follows your cursor or finger (smoothed and limited, with idle glances when you stop). Tap or click him to say hi.
 - Noise dissolve: scrolling out of the hero burns the hologram away with a glowing edge while a particle copy of the same pose takes its place. It reassembles at Contact.
 - GPU particle morphing: 26,000 particles (12,000 on phones) sampled from the surface of each imported model, with surface normals for rim and key lighting. One `uProgress` uniform, tweened by GSAP, drives every morph. Simplex noise and a mid-morph burst make particles swirl between shapes.
 - Cursor force field: particles are pushed away from the pointer, in the particles' own 3D space.
 - The logo is imported from `assets/logo-mark.svg` with SVGLoader, extruded, and its O becomes a real 3D orbit.
-- Post-processing: bloom (night), chromatic aberration that grows with scroll speed, vignette and film grain.
+- Post-processing: bloom at night, a slight colour split on fast scrolls, and a soft vignette.
 
 **GSAP**
 - ScrollSmoother for smooth scrolling, with ScrollTrigger driving the 3D scene (dissolve, reassemble, section shapes).
-- SplitText: masked line and character reveals on headings and case titles, and a scrubbed word-by-word light-up on the About statement.
+- SplitText: words rise inside masked lines on headings and case titles, and the About statement lights up word by word as you scroll.
 - DrawSVG: the logo draws itself in the loader.
-- ScrambleText: hero labels, the live Lagos status line, nav hovers and the model tag.
-- Flip: project filters animate between layouts.
+- Flip: project filters animate between layouts, under an iOS-style segmented control whose thumb springs to the chosen segment.
 - quickTo: custom cursor and an elastic magnetic GitHub button.
-- A marquee whose speed, direction and skew follow scroll velocity.
+- A marquee whose speed and direction follow your scrolling.
 - A circular theme wipe from the toggle. The site also follows the sun in Lagos: light by day, dark by night.
+
+**Apple design language** (Human Interface Guidelines as the reference)
+- The system font: SF Pro on Apple devices, Inter Tight elsewhere. Sentence-case labels, semibold eyebrows, tight tracking on large type.
+- Translucent "glass" materials for the floating navigation bar, the segmented control, cards, the command menu and captions. Hairline edges, a top highlight, and a solid fallback when Reduce Transparency is on.
+- Case studies open as an iOS-style sheet with a grabber and a round close button. The command menu is styled after Spotlight.
+- 44px touch targets, an iPadOS-style pointer, spring easing, and no decorative effects such as film grain or text scrambles.
 
 **Everything else**
 - A command menu (`/` or Ctrl/Cmd+K) to jump around or ask simple questions. Hidden extras: type `gideon` or `lagos`.
@@ -74,7 +79,7 @@ To swap a project's model, add `<name>.glb` to `assets/models/`, add `<name>` to
 
 ## Dependencies
 
-All loaded from jsDelivr, so there is no build step: three.js 0.170.0, GSAP 3.13.0 (ScrollTrigger, ScrollSmoother, SplitText, ScrambleText, DrawSVG, Flip, CustomEase), and the fonts Sora, Inter Tight and JetBrains Mono (Fontsource).
+All loaded from jsDelivr, so there is no build step: three.js 0.170.0, GSAP 3.13.0 (ScrollTrigger, ScrollSmoother, SplitText, DrawSVG, Flip, CustomEase), and Inter Tight (Fontsource) as the fallback font where SF Pro isn't available.
 
 ## Hosting
 

@@ -249,14 +249,21 @@ const holoMat = new THREE.ShaderMaterial({
       float edge = (1.0 - smoothstep(0.0, 0.08, n - th)) * step(0.001, uDissolve);
       vec3 N = normalize(vN), V = normalize(vV);
       float fres = pow(1.0 - abs(dot(N, V)), 2.0);
-      float scan = pow(0.5 + 0.5 * sin(vW.y * 70.0 - uTime * 3.0), 10.0);
-      float sweep = fract(vW.y * 0.35 - uTime * 0.12);
-      float band = smoothstep(0.0, 0.015, sweep) * (1.0 - smoothstep(0.015, 0.05, sweep));
-      float flick = 0.95 + 0.05 * sin(uTime * 41.0);
-      vec3 night = uC2 * 0.16 + uC1 * fres * 1.15 + uC1 * scan * 0.22 + uC1 * band * 0.7 + uW * edge * 1.6;
-      float nightA = (0.09 + fres * 0.9 + scan * 0.12 + band * 0.4 + edge) * flick;
-      vec3 day = mix(uInk, uC2, clamp(fres * 1.2 + band * 0.6 + edge, 0.0, 1.0));
-      gl_FragColor = vec4(mix(night, day, uDay), mix(nightA, 0.94, uDay) * uAlpha);
+      // Night: a quiet hologram. Fine scanlines and one slow sweep, no flicker.
+      float scan = pow(0.5 + 0.5 * sin(vW.y * 90.0 - uTime * 2.0), 14.0);
+      float sweep = fract(vW.y * 0.3 - uTime * 0.08);
+      float band = smoothstep(0.0, 0.02, sweep) * (1.0 - smoothstep(0.02, 0.07, sweep));
+      vec3 night = uC2 * 0.14 + uC1 * fres * 1.1 + uC1 * scan * 0.08 + uC1 * band * 0.35 + uW * edge * 1.4;
+      float nightA = 0.08 + fres * 0.85 + scan * 0.05 + band * 0.2 + edge;
+      // Day: white ceramic, like a product shot. Soft key light, sky fill, a Laguna rim.
+      vec3 L = normalize(vec3(-0.4, 0.7, 0.6));
+      float key = max(dot(N, L), 0.0);
+      float sky = 0.5 + 0.5 * N.y;
+      float spec = pow(max(dot(N, normalize(L + V)), 0.0), 48.0);
+      vec3 ceramic = uW * (0.46 + 0.36 * key + 0.16 * sky);
+      ceramic = mix(ceramic, uC2 * 0.9, (1.0 - key) * 0.12);   // cool tint in the shadows
+      ceramic = mix(ceramic, uC2, fres * 0.45) + spec * 0.35 + uC2 * edge * 1.2;
+      gl_FragColor = vec4(mix(night, ceramic, uDay), mix(nightA, 1.0, uDay) * uAlpha);
     }`,
   transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.FrontSide
 });
@@ -275,12 +282,10 @@ const fx = new ShaderPass({
     uniform sampler2D tDiffuse; uniform float uTime, uDay, uVel; uniform vec2 uRes; varying vec2 vUv;
     void main() {
       vec2 c = vUv - 0.5;
-      vec2 off = c * (0.0015 + uVel * 0.028);
+      vec2 off = c * (0.0005 + uVel * 0.008);
       vec4 base = texture2D(tDiffuse, vUv);
       vec3 col = vec3(texture2D(tDiffuse, vUv + off).r, base.g, texture2D(tDiffuse, vUv - off).b);
-      col *= mix(1.0 - dot(c, c) * 0.45, 1.0, uDay);
-      float g = fract(sin(dot(floor(vUv * uRes) + floor(uTime * 24.0), vec2(12.9898, 78.233))) * 43758.5453);
-      col += (g - 0.5) * mix(0.010, 0.012, uDay);
+      col *= mix(1.0 - dot(c, c) * 0.3, 1.0, uDay);
       gl_FragColor = vec4(col, base.a);
     }`
 });
@@ -418,8 +423,24 @@ async function buildLogo() {
 }
 
 /* ---------------- Robot ---------------- */
-let robot = null, robotHolder = new THREE.Group(), mixer = null, actions = {}, head = null;
+let robot = null, robotHolder = new THREE.Group(), mixer = null, actions = {}, head = null, headRest = null;
+const faces = [];
 stage.add(robotHolder);
+
+/* Soft contact shadow under the robot (a glow at night). */
+const shadowMat = new THREE.ShaderMaterial({
+  uniforms: { uAlpha: { value: 0 }, uDay: shared.uDay, uC: { value: COL.laguna }, uInk: { value: COL.knight } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `uniform float uAlpha, uDay; uniform vec3 uC, uInk; varying vec2 vUv;
+    void main(){ float d = length((vUv - 0.5) * 2.0); float a = smoothstep(1.0, 0.0, d); a *= a;
+      gl_FragColor = vec4(mix(uC, uInk, uDay), a * uAlpha * mix(0.45, 0.2, uDay)); }`,
+  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
+});
+const contactShadow = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 2.4), shadowMat);
+contactShadow.rotation.x = -Math.PI / 2;
+contactShadow.position.y = -1.64;
+contactShadow.scale.set(1, 0.55, 1);
+robotHolder.add(contactShadow);
 async function loadRobot() {
   const gltf = await gltfLoader.loadAsync(modelUrl('robot'), xhr => {
     if (xhr.total) emit('amara:progress', { ratio: 0.15 + 0.8 * xhr.loaded / xhr.total });
@@ -435,6 +456,8 @@ async function loadRobot() {
   });
   mixer.update(0.5);
   head = robot.getObjectByName('Head');
+  headRest = head ? head.quaternion.clone() : null;
+  robot.traverse(o => { if (o.morphTargetDictionary && 'Surprised' in o.morphTargetDictionary) faces.push(o); });
   // Particles are sampled from the idle pose so the hologram and the particles line up.
   const t = sampleObject(robot, COUNT);
   const { center, scale } = normalize(t.p, 3.3, true);
@@ -444,18 +467,55 @@ async function loadRobot() {
   robotHolder.add(robot);
   if (wanted === 'robot') morphTo('robot');
 }
+let waving = false;
 function wave() {
-  if (!actions.Wave || state.dissolve > 0.6) return;
+  if (!actions.Wave || state.dissolve > 0.6 || waving) return;
+  waving = true;
   actions.Wave.reset().fadeIn(0.35).play();
   actions.Idle.fadeOut(0.35);
+  setTimeout(() => { waving = false; }, 2200);
 }
+function expression(name, amount = 1) {
+  faces.forEach(m => {
+    const i = m.morphTargetDictionary[name];
+    if (i === undefined || !gsap) return;
+    const box = { v: m.morphTargetInfluences[i] };
+    gsap.timeline().to(box, { v: amount, duration: 0.25, ease: 'power2.out', onUpdate: () => { m.morphTargetInfluences[i] = box.v; } })
+      .to(box, { v: 0, duration: 0.7, ease: 'power2.inOut', delay: 0.9, onUpdate: () => { m.morphTargetInfluences[i] = box.v; } });
+  });
+}
+function poke() { if (state.dissolve > 0.5) return; expression('Surprised', 0.9); wave(); }
 document.addEventListener('amara:wave', wave);
+document.addEventListener('amara:poke', poke);
+// Entrance: the robot materialises (reverse dissolve), then waves.
+let introDone = false;
+function intro() {
+  if (introDone) return;
+  introDone = true;
+  if (gsap && !reduced) gsap.to(state, { reveal: 0, duration: 1.6, ease: 'power2.out', onComplete: () => setTimeout(poke, 150) });
+  else state.reveal = 0;
+}
+document.addEventListener('amara:intro', intro);
+setTimeout(intro, 4000);
 
 /* ---------------- Layout + state ---------------- */
-const state = { dissolve: 0, hero: 0, contact: 0, layout: 'hero', vel: 0, caseOpen: false };
+const state = { dissolve: 1, reveal: 1, hero: 0, contact: 0, layout: 'hero', vel: 0, caseOpen: false };
 const place = { x: 0, y: 0, s: 1, a: 1 };
 function viewWidth() { return 2 * camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect; }
+// The hero robot fits the .hero-stage box in the page, so it never covers the text.
+function stageLayout() {
+  const el = document.querySelector('.hero-stage');
+  if (!el) return null;
+  const r = el.getBoundingClientRect();
+  if (!r.width || !r.height) return null;
+  const top = r.top + (window.scrollY || 0);
+  const vh = 2 * camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), vw = vh * camera.aspect;
+  const cx = r.left + r.width / 2, cy = top + r.height / 2;
+  const s = Math.min((r.height / innerHeight) * vh * 0.94 / 3.45, (r.width / innerWidth) * vw * 0.95 / 2.9);
+  return { x: (cx / innerWidth - 0.5) * vw, y: -(cy / innerHeight - 0.5) * vh + 0.06 * s, s, a: 1 };
+}
 function layoutFor(name) {
+  if (name === 'hero') { const st = stageLayout(); if (st) return st; }
   if (mobile) return { hero: { x: 0, y: 0.74, s: 0.55, a: 0.8 }, case: { x: 0, y: 0.9, s: 0.62, a: 0.85 } }[name] || { x: 0, y: 0.2, s: 0.75, a: 0.3 };
   const vw = viewWidth();
   return {
@@ -496,6 +556,16 @@ addEventListener('pointermove', e => {
   pointerActive = e.pointerType === 'mouse';
 }, { passive: true });
 document.addEventListener('pointerleave', () => { pointerActive = false; });
+const look = { x: 0, y: 0, tx: 0, ty: 0 };
+let lastLook = -1e9, touchHold = 0;
+addEventListener('pointermove', e => {
+  if (e.pointerType === 'mouse' || e.buttons) { look.tx = pointer.x; look.ty = pointer.y; lastLook = performance.now(); }
+}, { passive: true });
+addEventListener('pointerdown', e => {
+  pointer.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  look.tx = pointer.x; look.ty = pointer.y; lastLook = performance.now();
+}, { passive: true });
+addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') touchHold = performance.now() + 1200; }, { passive: true });
 const ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), hit = new THREE.Vector3();
 
 /* ---------------- Theme ---------------- */
@@ -505,7 +575,7 @@ function applyTheme() {
   scene.background = (day ? COL.white : COL.knight).clone();
   bloom.enabled = !day;
   const blend = day ? THREE.NormalBlending : THREE.AdditiveBlending;
-  [pMat, dMat, holoMat].forEach(m => { m.blending = blend; m.needsUpdate = true; });
+  [pMat, dMat, holoMat, shadowMat].forEach(m => { m.blending = blend; m.needsUpdate = true; });
   holoMat.depthWrite = day;
   if (gsap) gsap.to(shared.uDay, { value: day ? 1 : 0, duration: 0.6 }); else shared.uDay.value = day ? 1 : 0;
 }
@@ -533,11 +603,12 @@ function frame() {
   pointerS.lerp(pointer, 0.06);
 
   // Dissolve amount: 0 = solid hologram, 1 = all particles.
-  const target = state.caseOpen || !robot ? 1 : Math.min(1, state.hero * 1.3) * (1 - state.contact);
+  const target = state.caseOpen || !robot ? 1 : Math.max(state.reveal, Math.min(1, state.hero * 1.3) * (1 - state.contact));
   state.dissolve += (target - state.dissolve) * (reduced ? 1 : 0.12);
   holoMat.uniforms.uDissolve.value = state.dissolve;
   holoMat.uniforms.uAlpha.value = place.a;
   robotHolder.visible = state.dissolve < 0.995;
+  shadowMat.uniforms.uAlpha.value = (1 - THREE.MathUtils.smoothstep(state.dissolve, 0.0, 0.6)) * place.a;
   const partVis = THREE.MathUtils.smoothstep(state.dissolve, 0.02, 0.5);
   pMat.uniforms.uAlpha.value = partVis * place.a;
   pMat.uniforms.uProgress.value = morph.p;
@@ -560,11 +631,26 @@ function frame() {
   rotY += (goal - rotY) * 0.06;
   points.rotation.y = rotY;
   points.rotation.x = -pointerS.y * 0.12;
-  robotHolder.rotation.y = pointerS.x * 0.35;
+  // Where the robot looks: the cursor or a finger; after a while, slow idle glances.
+  const now = performance.now();
+  if (now - lastLook > 3500 && now > touchHold) {
+    const t = shared.uTime.value;
+    look.tx = Math.sin(t * 0.35) * 0.45 + Math.sin(t * 0.13) * 0.2;
+    look.ty = Math.sin(t * 0.27 + 1.3) * 0.18;
+  } else if (now > touchHold && !pointerActive && now - lastLook > 1200) { look.tx *= 0.98; look.ty *= 0.98; }
+  const k = 1 - Math.exp(-dt * (reduced ? 30 : 4.5));
+  look.x += (look.tx - look.x) * k;
+  look.y += (look.ty - look.y) * k;
+  // Account for where the robot stands on screen, so it looks at the pointer, not past it.
+  const sx = stage.position.x / (viewWidth() / 2);
+  const yaw = THREE.MathUtils.clamp((look.x - sx) * 0.55, -0.6, 0.6);
+  const pitch = THREE.MathUtils.clamp(-look.y * 0.28, -0.3, 0.3);
+  robotHolder.rotation.y += (yaw * 0.45 - robotHolder.rotation.y) * k;
 
   if (mixer) {
+    if (head && headRest) head.quaternion.copy(headRest);   // reset first: nothing accumulates
     mixer.update(reduced ? 0 : dt);
-    if (head && !reduced) { head.rotation.y += pointerS.x * 0.7; head.rotation.x += -pointerS.y * 0.35; }
+    if (head && !reduced) { head.rotateY(yaw * 0.9); head.rotateX(pitch); }
   }
 
   // Cursor in the particles' own space, for the repulsion field.

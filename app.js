@@ -91,7 +91,7 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const emit = (name, detail) => document.dispatchEvent(new CustomEvent(name, { detail }));
 
 if (G) {
-  const plugins = ['ScrollTrigger', 'ScrollSmoother', 'SplitText', 'ScrambleTextPlugin', 'DrawSVGPlugin', 'Flip', 'CustomEase'].map(n => window[n]).filter(Boolean);
+  const plugins = ['ScrollTrigger', 'ScrollSmoother', 'SplitText', 'DrawSVGPlugin', 'Flip', 'CustomEase'].map(n => window[n]).filter(Boolean);
   G.registerPlugin(...plugins);
   if (window.CustomEase) CustomEase.create('amara', '0.625, 0.05, 0, 1');
 } else {
@@ -187,24 +187,26 @@ if (!loaderTl) { /* no loader: start as soon as the scene says it is ready, or s
 /* ================= Hero ================= */
 const nameLetters = $$('.hero-name > span');
 function heroIntro() {
-  emit('amara:wave');
-  if (!G || reduced) { nameLetters.forEach(l => l.style.setProperty('--w', 500)); startKinetic(); return; }
+  emit('amara:intro');
+  if (!G || reduced) { startKinetic(); return; }
   const tl = G.timeline({ defaults: { ease: 'expo.out' } });
-  tl.from(nameLetters, { yPercent: 110, duration: 1.3, stagger: 0.06 })
-    .to('.hero-kicker, .hero-meta > .mono:first-child', { duration: 1.2, scrambleText: { text: '{original}', chars: 'upperCase', speed: 0.6 }, stagger: 0.1 }, 0.2)
-    .from('.hero-line, .hero-copy, .scroll-cue, .hero-hint', { y: 24, opacity: 0, duration: 1, stagger: 0.08 }, 0.45)
-    .add(startKinetic, 0.9);
-  // Letters drift apart as you scroll away.
-  G.to(nameLetters, {
-    yPercent: i => -30 - i * 18, opacity: 0.15, ease: 'none', stagger: 0.02,
-    scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true }
-  });
+  tl.fromTo(nameLetters, { yPercent: 105 }, { yPercent: 0, duration: 1.2, stagger: 0.05 })
+    .from('.hero-meta .mono, .hero-kicker', { y: 10, opacity: 0, duration: 0.9, stagger: 0.06 }, 0.15)
+    .from('.hero-line, .hero-copy, .scroll-cue, .stage-caption', { y: 18, opacity: 0, duration: 1, stagger: 0.07 }, 0.35)
+    .add(startKinetic, 0.9)
+    .add(() => {
+      // Created only now, from known values, so the scrub never captures a mid-intro position.
+      G.fromTo(nameLetters, { yPercent: 0, opacity: 1 }, {
+        yPercent: i => -18 - i * 10, opacity: 0.2, ease: 'none', immediateRender: false,
+        scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: 0.6 }
+      });
+    });
 }
 
 /* Kinetic name: weight follows the cursor (Sora variable font). */
 function startKinetic() {
-  if (reduced) return;
-  const cur = nameLetters.map(() => 400);
+  if (reduced || !finePointer) { nameLetters.forEach(l => l.style.setProperty('--w', 700)); return; }
+  const cur = nameLetters.map(() => 700);
   let px = -9999, py = -9999, active = false;
   const t0 = performance.now();
   addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { px = e.clientX; py = e.clientY; active = true; } }, { passive: true });
@@ -217,9 +219,9 @@ function startKinetic() {
         if (active) {
           const r = l.getBoundingClientRect();
           const d = Math.hypot(px - (r.left + r.width / 2), py - (r.top + r.height / 2));
-          target = 120 + 680 * Math.max(0, 1 - d / (innerWidth * 0.3));
-        } else target = 380 + 260 * Math.sin((now - t0) / 900 - i * 0.7);
-        cur[i] = lerp(cur[i], target, 0.12);
+          target = 600 + 300 * Math.max(0, 1 - d / (innerWidth * 0.25));
+        } else target = 700;
+        cur[i] = lerp(cur[i], target, 0.08);
         l.style.setProperty('--w', cur[i].toFixed(0));
       });
     }
@@ -231,13 +233,13 @@ function startKinetic() {
 function statusText() {
   const h = lagosHour(), t = lagosTime();
   const mood = h < 5 ? 'probably still debugging' : h < 9 ? 'morning, coffee first' : h < 13 ? 'deep in focus' : h < 18 ? 'building in the afternoon' : h < 22 ? 'evening build session' : 'night owl mode';
-  return `Lagos ${t} · ${mood}`;
+  return `Lagos ${t} · ${mood.charAt(0).toUpperCase() + mood.slice(1)}`;
 }
 let lastStatus = '';
 function tickClock() {
   const next = statusText(), el = $('#status-line');
   if (next !== lastStatus) {
-    if (G && lastStatus && !reduced) G.to(el, { duration: 0.8, scrambleText: { text: next, chars: '0123456789:·', speed: 0.5 } });
+    if (G && lastStatus && !reduced) G.timeline().to(el, { opacity: 0, duration: 0.25 }).add(() => { el.textContent = next; }).to(el, { opacity: 1, duration: 0.35 });
     else el.textContent = next;
     lastStatus = next;
   }
@@ -279,8 +281,8 @@ $('#theme-toggle').addEventListener('click', e => toggleTheme(e.currentTarget));
     nw.className = 'swap-word'; nw.textContent = swaps[i];
     box.appendChild(nw);
     G.timeline()
-      .to(old, { yPercent: -110, opacity: 0, duration: 0.6, ease: 'power3.in', onComplete: () => old.remove() })
-      .from(nw, { yPercent: 110, duration: 0.8, ease: 'expo.out' }, 0.25);
+      .to(old, { yPercent: -40, opacity: 0, filter: 'blur(4px)', duration: 0.45, ease: 'power2.in', onComplete: () => old.remove() })
+      .fromTo(nw, { yPercent: 40, opacity: 0, filter: 'blur(4px)' }, { yPercent: 0, opacity: 1, filter: 'blur(0px)', duration: 0.7, ease: 'power3.out' }, 0.3);
   }, 3000);
 })();
 
@@ -302,7 +304,6 @@ $('#theme-toggle').addEventListener('click', e => toggleTheme(e.currentTarget));
   G.ticker.add(() => {
     boost *= 0.92;
     loop.timeScale(lerp(loop.timeScale(), dir * (1 + boost), 0.1));
-    G.set(track, { skewX: -boost * 1.5 * dir });
   });
 })();
 
@@ -321,9 +322,9 @@ index.innerHTML = projects.map((p, i) => `
 const shapeTag = $('#shape-tag');
 function showShapeTag(p) {
   if (!p) { shapeTag.classList.remove('on'); return; }
-  const text = `${p.modelLabel}.glb · ${p.modelWhy}`;
+  const text = `${p.modelLabel} · ${p.modelWhy.charAt(0).toUpperCase() + p.modelWhy.slice(1)}`;
   shapeTag.classList.add('on');
-  if (G && !reduced) G.to(shapeTag, { duration: 0.7, scrambleText: { text, chars: 'lowerCase', speed: 0.8 } });
+  if (G && !reduced && shapeTag.textContent) G.timeline().to(shapeTag, { opacity: 0, duration: 0.15 }).add(() => { shapeTag.textContent = text; }).to(shapeTag, { opacity: 1, duration: 0.3 });
   else shapeTag.textContent = text;
 }
 
@@ -347,10 +348,24 @@ if (!finePointer && G) {
   $$('.row', index).forEach(row => ScrollTrigger.create({ trigger: row, start: 'top 55%', end: 'bottom 45%', onToggle: s => s.isActive && activateRow(row) }));
 }
 
-/* Filters animate with Flip */
+/* Filters: an iOS-style segmented control. The thumb springs to the chosen segment. */
+const segThumb = $('.seg-thumb');
+function moveThumb(instant) {
+  const on = $('.filters button[aria-pressed="true"]');
+  if (!on || !segThumb) return;
+  const props = { x: on.offsetLeft - 3, width: on.offsetWidth };
+  if (G && !instant && !reduced) G.to(segThumb, { ...props, duration: 0.55, ease: 'back.out(1.4)' });
+  else if (G) G.set(segThumb, props); else { segThumb.style.transform = `translateX(${props.x}px)`; segThumb.style.width = props.width + 'px'; }
+}
+moveThumb(true);
+addEventListener('resize', () => moveThumb(true));
+document.fonts?.ready.then(() => moveThumb(true));
 $$('.filters button').forEach(btn => btn.addEventListener('click', () => {
   $$('.filters button').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+  moveThumb();
   const f = btn.dataset.filter, items = $$('#project-index li');
+  // Rows that hadn't scrolled into view yet are still faded out: show them before Flip records the layout.
+  if (G) G.set(items.filter(li => (f === 'all' || li.dataset.cat === f) && +getComputedStyle(li).opacity < 1), { opacity: 1, y: 0 });
   const state = G && window.Flip ? Flip.getState(items) : null;
   items.forEach(li => li.classList.toggle('is-hidden', f !== 'all' && li.dataset.cat !== f));
   if (state) Flip.from(state, { duration: 0.7, ease: 'expo.inOut', absolute: true, onEnter: el => G.fromTo(el, { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6 }), onLeave: el => G.to(el, { opacity: 0, duration: 0.3 }) });
@@ -377,8 +392,8 @@ if (G) {
 
   // Headings: SplitText with masked lines, characters rise in.
   $$('.section-head h2, .contact-title').forEach(h => {
-    const split = SplitText.create(h, { type: 'lines,chars', mask: 'lines', linesClass: 'split-line', charsClass: 'split-char', autoSplit: true,
-      onSplit: self => G.from(self.chars, { yPercent: 120, rotate: 8, duration: 1.2, ease: 'expo.out', stagger: 0.018, scrollTrigger: { trigger: h, start: 'top 85%' } })
+    SplitText.create(h, { type: 'lines,words', mask: 'lines', linesClass: 'split-line', wordsClass: 'split-word', autoSplit: true,
+      onSplit: self => G.from(self.words, { yPercent: 110, opacity: 0, duration: 1.1, ease: 'expo.out', stagger: 0.06, scrollTrigger: { trigger: h, start: 'top 85%' } })
     });
   });
 
@@ -408,9 +423,9 @@ function openCase(id, trigger) {
   if (trigger) caseTrigger = trigger;
   $('#case-inner').innerHTML = `
     <header class="case-hero">
-      <div class="case-bar"><span class="mono">${String(i + 1).padStart(2, '0')} / ${esc(p.category)}</span><button class="case-close" data-close data-cursor="Close">Close ×</button></div>
+      <div class="case-bar"><span class="mono">${esc(p.category)}</span><button class="case-close" data-close data-cursor="Close" aria-label="Close">×</button></div>
       <div class="case-heading">
-        <p class="mono case-model">${esc(p.modelLabel)}.glb · ${esc(p.modelWhy)}</p>
+        <p class="mono case-model">Project ${i + 1} of ${projects.length}</p>
         <h2 class="case-title" id="case-title">${esc(p.name)}</h2>
         <p class="case-sub">${esc(p.subtitle)}</p>
       </div>
@@ -441,12 +456,12 @@ function openCase(id, trigger) {
 
   if (G && !reduced) {
     const title = $('.case-title', caseDlg);
-    const split = SplitText.create(title, { type: 'chars', charsClass: 'split-char' });
+    const split = SplitText.create(title, { type: 'words', mask: 'words', wordsClass: 'split-word' });
     G.timeline({ defaults: { ease: 'expo.out' } })
-      .fromTo(caseDlg, { opacity: wasOpen ? 1 : 0 }, { opacity: 1, duration: 0.4, ease: 'power1.out' })
-      .from(split.chars, { yPercent: 110, opacity: 0, duration: 1.1, stagger: 0.03 }, 0.1)
-      .from('.case-model, .case-sub', { y: 20, opacity: 0, duration: 0.9, stagger: 0.08 }, 0.3)
-      .from('.case-body', { clipPath: 'inset(18% 0 0 0)', y: 80, duration: 1.2, clearProps: 'transform,clipPath,translate,rotate,scale' }, 0.2);
+      .fromTo(caseDlg, { opacity: wasOpen ? 1 : 0 }, { opacity: 1, duration: 0.35, ease: 'power1.out' })
+      .from(split.words, { yPercent: 105, duration: 1, stagger: 0.05 }, 0.08)
+      .from('.case-model, .case-sub', { y: 14, opacity: 0, duration: 0.8, stagger: 0.07 }, 0.25)
+      .from('.case-body', { y: () => innerHeight * 0.35, duration: 0.9, ease: 'expo.out', clearProps: 'transform,translate,rotate,scale' }, 0.12);
   }
 }
 function closeCase() {
@@ -497,8 +512,17 @@ if (projects.some(p => '#' + p.id === location.hash)) setTimeout(() => openCase(
 })();
 $('#copy-link').addEventListener('click', copyProfile);
 
-/* Nav links scramble on hover */
-if (G && !reduced) $$('.topbar nav a').forEach(a => a.addEventListener('pointerenter', () => G.to(a, { duration: 0.5, scrambleText: { text: a.textContent, chars: 'lowerCase', speed: 1 } })));
+/* The robot: tap or click the stage to say hi (Enter / Space too). */
+const stageEl = $('#hero-stage');
+if (stageEl) {
+  let downAt = null;
+  stageEl.addEventListener('pointerdown', e => { downAt = { x: e.clientX, y: e.clientY }; });
+  stageEl.addEventListener('pointerup', e => {
+    if (downAt && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) < 12) emit('amara:poke');
+    downAt = null;
+  });
+  stageEl.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); emit('amara:poke'); } });
+}
 
 /* ================= Command palette ("Ask") ================= */
 const pal = $('#palette'), input = $('#palette-input'), list = $('#palette-list'), answer = $('#palette-answer');
@@ -510,7 +534,7 @@ const commands = [
   { label: 'Jump to contact', hint: 'Go', keys: 'hire email reach talk', run: go('#contact') },
   { label: 'Open GitHub', hint: 'Link', keys: 'code repos profile', run: () => { pal.close(); open(GITHUB, '_blank', 'noopener'); } },
   { label: 'Copy GitHub profile link', hint: 'Action', keys: 'share', run: () => { pal.close(); copyProfile(); } },
-  { label: 'Make the robot wave', hint: 'Fun', keys: 'robot wave hello gideon', run: () => { pal.close(); emit('amara:wave'); } },
+  { label: 'Say hi to Gideon', hint: 'Fun', keys: 'robot wave hello gideon', run: () => { pal.close(); scrollToTarget('#top'); setTimeout(() => emit('amara:poke'), 900); } },
   { label: 'Switch light / dark', hint: 'Action', keys: 'theme mode night day', run: () => { pal.close(); toggleTheme(); } }
 ];
 const answers = [
@@ -562,6 +586,6 @@ addEventListener('keydown', e => {
   }
   if (inField || e.metaKey || e.ctrlKey || e.key.length !== 1) return;
   typed = (typed + e.key.toLowerCase()).slice(-6);
-  if (typed.endsWith('gideon')) { emit('amara:wave'); toast('Gideon says hi. Still in beta, like all of us.'); typed = ''; }
+  if (typed.endsWith('gideon')) { emit('amara:poke'); toast('Gideon says hi. Still in beta, like all of us.'); typed = ''; }
   if (typed.endsWith('lagos')) { toast(`It's ${lagosTime()} in Lagos. Probably hot.`); typed = ''; }
 });
