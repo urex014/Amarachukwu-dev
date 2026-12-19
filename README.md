@@ -22,7 +22,8 @@ A personal portfolio for Amarachukwu Onuoha, a full-stack software engineer in N
 
 **Apple design language** (Human Interface Guidelines as the reference, light theme only)
 - The system font: SF Pro on Apple devices, Inter Tight elsewhere. Sentence-case labels, semibold eyebrows, tight tracking on large type.
-- Translucent "glass" materials for the floating navigation bar, the segmented control, cards, the command menu and captions. Hairline edges, a top highlight, and a solid fallback when Reduce Transparency is on.
+- A compact, centred glass navigation capsule with a sliding highlight on the current section; it tightens while you scroll down and relaxes when you scroll up, and content fades softly under it.
+- Translucent "glass" materials for the segmented control, cards, the command menu and the mobile menu. Hairline edges, a top highlight, and a solid fallback when Reduce Transparency is on.
 - Case studies open as an iOS-style sheet with a grabber and a round close button. The command menu is styled after Spotlight.
 - 44px touch targets, an iPadOS-style pointer, spring easing, and no decorative effects such as film grain or text scrambles.
 

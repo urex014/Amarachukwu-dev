@@ -361,6 +361,7 @@ function sectionShape(name) {
 function enterSection(name) {
   if (currentSection === name) return;
   currentSection = name;
+  setActiveNav(name);
   emit('amara:shape', { shape: sectionShape(name), layout: name });
   showShapeTag(name === 'work' && activeRow ? projects.find(p => p.id === activeRow.dataset.project) : null);
   if (name === 'contact' && !compact) emit('amara:wave');
@@ -495,6 +496,35 @@ if (projects.some(p => '#' + p.id === location.hash)) setTimeout(() => openCase(
   m.addEventListener('pointerleave', () => { mx(0); my(0); ix(0); iy(0); });
 })();
 $('#copy-link').addEventListener('click', copyProfile);
+
+/* ================= Navbar: section highlight, scroll states, shortcut hint ================= */
+const topbar = $('#topbar'), lens = $('.nav-lens');
+function setActiveNav(name, instant) {
+  $$('.nav-links a, .menu-sheet a[data-section]').forEach(a => a.setAttribute('aria-current', String(a.dataset.section === name)));
+  if (!lens) return;
+  const link = $(`.nav-links a[data-section="${name}"]`);
+  if (!link || !link.offsetWidth) { G ? G.to(lens, { opacity: 0, duration: 0.25 }) : (lens.style.opacity = 0); return; }
+  const props = { x: link.offsetLeft, width: link.offsetWidth, opacity: 1 };
+  if (G && !instant && !reduced) G.to(lens, { ...props, duration: 0.55, ease: 'back.out(1.3)' });
+  else if (G) G.set(lens, props); else Object.assign(lens.style, { transform: `translateX(${props.x}px)`, width: props.width + 'px', opacity: 1 });
+}
+addEventListener('resize', () => setActiveNav(currentSection, true));
+document.fonts?.ready.then(() => setActiveNav(currentSection, true));
+// The bar firms up once you scroll, tightens while you read downwards and relaxes when you scroll back up.
+(function navScroll() {
+  if (!topbar) return;
+  let lastY = scrollY, ticking = false;
+  const update = () => {
+    ticking = false;
+    const y = scrollY;
+    topbar.classList.toggle('is-scrolled', y > 24);
+    if (Math.abs(y - lastY) > 6) { topbar.classList.toggle('is-compact', y > lastY && y > 200); lastY = y; }
+  };
+  addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
+  update();
+})();
+const kbd = $('#ask-kbd');
+if (kbd) kbd.textContent = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? '⌘K' : 'Ctrl K';
 
 /* Mobile menu */
 const menuBtn = $('#menu-btn'), menuSheet = $('#menu-sheet');

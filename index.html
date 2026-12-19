@@ -90,22 +90,27 @@
   <canvas id="gl" aria-hidden="true"></canvas>
   <div class="cursor" id="cursor" aria-hidden="true"><span class="cursor-label" id="cursor-label"></span></div>
 
-  <header class="topbar">
-    <a href="#top" class="brand" aria-label="Amara, back to top" data-cursor="Home"><svg class="brand-mark" aria-hidden="true"><use href="#ao"/></svg><span>amara</span></a>
-    <nav aria-label="Main">
-      <a href="#work" data-cursor="Work">Work</a>
-      <a href="#about" data-cursor="About">About</a>
-      <a href="#contact" data-cursor="Say hi">Contact</a>
+  <header class="topbar" id="topbar">
+    <a href="#top" class="brand" aria-label="Amara, back to top"><svg class="brand-mark" aria-hidden="true"><use href="#ao"/></svg><span>amara</span></a>
+    <nav class="nav-links" aria-label="Main">
+      <span class="nav-lens" aria-hidden="true"></span>
+      <a href="#work" data-section="work">Work</a>
+      <a href="#about" data-section="about">About</a>
+      <a href="#contact" data-section="contact">Contact</a>
     </nav>
     <div class="topbar-tools">
+      <button class="ask-btn" id="ask-open" aria-label="Ask or jump somewhere" aria-keyshortcuts="/ Control+K Meta+K">
+        <svg class="ask-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.2"/><path d="m15.3 15.3 4.7 4.7"/></svg>
+        <span class="ask-label">Ask</span><kbd class="ask-kbd" id="ask-kbd">/</kbd>
+      </button>
       <button class="menu-btn" id="menu-btn" aria-label="Menu" aria-expanded="false" aria-controls="menu-sheet"><span></span><span></span></button>
-      <button class="ask-btn" id="ask-open" aria-label="Open command menu" data-cursor="Ask"><kbd>/</kbd> Ask</button>
     </div>
   </header>
+  <div class="top-fade" aria-hidden="true"></div>
   <nav class="menu-sheet" id="menu-sheet" aria-label="Menu" hidden>
-    <a href="#work">Work</a>
-    <a href="#about">About</a>
-    <a href="#contact">Contact</a>
+    <a href="#work" data-section="work">Work</a>
+    <a href="#about" data-section="about">About</a>
+    <a href="#contact" data-section="contact">Contact</a>
     <a href="https://github.com/urex014" target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span></a>
   </nav>
 
