@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="en" data-theme="night">
+<html lang="en" data-theme="day">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#F9FAFB" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#1A1D2E" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#F9FAFB">
+  <meta name="color-scheme" content="light">
   <title>Amara | Full-Stack Software Engineer</title>
-  <meta name="claude:search" content="A personal portfolio website for a full-stack software engineer. A WebGL scene behind the page shows a holographic robot that dissolves into particles, which rebuild themselves as imported 3D models for each project and as the logo while visitors scroll and hover. Visitors browse a project index, open full-screen case studies and use a command menu. Dark navy and teal look with light and dark themes.">
+  <meta name="claude:search" content="A personal portfolio website for a full-stack software engineer. A WebGL scene behind the page shows a holographic robot that dissolves into particles, which rebuild themselves as imported 3D models for each project and as the logo while visitors scroll and hover. Visitors browse a project index, open full-screen case studies and use a command menu. A light, Apple-like look in white, teal and navy.">
   <meta name="description" content="I'm Amarachukwu Onuoha, a full-stack software engineer in Nigeria. Web products, AI tools and secure systems, built to be used.">
   <meta property="og:title" content="Amara | Small ideas. Real things.">
   <meta property="og:description" content="Full-stack products, AI tools, and a little curiosity. Explore the work of Amarachukwu Onuoha.">
@@ -32,16 +32,7 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/inter-tight@5/index.css">
   <link rel="stylesheet" href="styles.css">
-  <noscript><style>.reveal, .statement .word, .hero-name > span { opacity: 1 !important; } .loader, #gl, .stage-caption { display: none !important; } .hero-fallback { display: block !important; }</style></noscript>
-  <script>
-    // Pick the theme before paint: the visitor's own choice, else their device's appearance.
-    (function () {
-      var saved = null;
-      try { saved = localStorage.getItem('amara-theme'); } catch (e) {}
-      var dark = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches;
-      document.documentElement.dataset.theme = saved || (dark ? 'night' : 'day');
-    })();
-  </script>
+  <noscript><style>.reveal, .statement .word, .hero-name > span { opacity: 1 !important; } .loader, #gl { display: none !important; } .hero-fallback { display: block !important; }</style></noscript>
   <script type="importmap">
     {
       "imports": {
@@ -109,10 +100,6 @@
     <div class="topbar-tools">
       <button class="menu-btn" id="menu-btn" aria-label="Menu" aria-expanded="false" aria-controls="menu-sheet"><span></span><span></span></button>
       <button class="ask-btn" id="ask-open" aria-label="Open command menu" data-cursor="Ask"><kbd>/</kbd> Ask</button>
-      <button class="theme-btn" id="theme-toggle" aria-label="Switch light and dark" data-cursor="Appearance">
-        <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
-        <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 14.6A8.4 8.4 0 0 1 9.4 3.8a8.4 8.4 0 1 0 10.8 10.8Z"/></svg>
-      </button>
     </div>
   </header>
   <nav class="menu-sheet" id="menu-sheet" aria-label="Menu" hidden>
@@ -132,7 +119,6 @@
 
       <div class="hero-stage" id="hero-stage" role="button" tabindex="0" aria-label="Say hi to Gideon, the robot" data-cursor="Say hi">
         <svg class="hero-fallback" aria-hidden="true"><use href="#ao"/></svg>
-        <span class="stage-caption" aria-hidden="true"><span class="stage-dot"></span><span class="cap-fine">Gideon follows your cursor. Click to say hi.</span><span class="cap-touch">Tap Gideon to say hi.</span></span>
       </div>
 
       <div class="hero-main" data-speed="0.9">
@@ -210,7 +196,6 @@
   </div></div>
 
   <p class="shape-tag mono" id="shape-tag" aria-hidden="true"></p>
-  <div class="theme-wipe" id="theme-wipe" aria-hidden="true"></div>
 
   <dialog class="case" id="case" aria-labelledby="case-title"><div class="case-inner" id="case-inner"></div></dialog>
 

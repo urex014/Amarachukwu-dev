@@ -5,12 +5,12 @@ A personal portfolio for Amarachukwu Onuoha, a full-stack software engineer in N
 ## Features
 
 **WebGL (custom GLSL on top of three.js)**
-- Gideon, the robot: an imported, animated glTF drawn with a custom shader. At night he's a quiet hologram (fresnel rim, fine scanlines, one slow sweep). By day he's white ceramic with a Laguna rim and a soft contact shadow, like a product shot. He materialises on arrival, waves, and his head follows your cursor or finger (smoothed and limited, with idle glances when you stop). Tap or click him to say hi.
+- Gideon, the robot: an imported, animated glTF drawn with a custom shader as white ceramic with a Laguna rim and a soft contact shadow, like a product shot. He materialises on arrival, waves, and his head follows your cursor or finger (smoothed and limited, with idle glances when you stop). Tap or click him to say hi.
 - Noise dissolve: scrolling out of the hero burns the hologram away with a glowing edge while a particle copy of the same pose takes its place. It reassembles at Contact.
 - GPU particle morphing: 26,000 particles (12,000 on phones) sampled from the surface of each imported model, with surface normals for rim and key lighting. One `uProgress` uniform, tweened by GSAP, drives every morph. Simplex noise and a mid-morph burst make particles swirl between shapes.
 - Cursor force field: particles are pushed away from the pointer, in the particles' own 3D space.
 - The logo is imported from `assets/logo-mark.svg` with SVGLoader, extruded, and its O becomes a real 3D orbit.
-- Post-processing: bloom at night, a slight colour split on fast scrolls, and a soft vignette.
+- Post-processing: a slight colour split on fast scrolls.
 
 **GSAP**
 - ScrollSmoother for smooth scrolling, with ScrollTrigger driving the 3D scene (dissolve, reassemble, section shapes).
@@ -19,9 +19,8 @@ A personal portfolio for Amarachukwu Onuoha, a full-stack software engineer in N
 - Flip: project filters animate between layouts, under an iOS-style segmented control whose thumb springs to the chosen segment.
 - quickTo: custom cursor and an elastic magnetic GitHub button.
 - A marquee whose speed and direction follow your scrolling.
-- A circular theme wipe from the toggle. The site follows your device's light or dark appearance until you pick one.
 
-**Apple design language** (Human Interface Guidelines as the reference)
+**Apple design language** (Human Interface Guidelines as the reference, light theme only)
 - The system font: SF Pro on Apple devices, Inter Tight elsewhere. Sentence-case labels, semibold eyebrows, tight tracking on large type.
 - Translucent "glass" materials for the floating navigation bar, the segmented control, cards, the command menu and captions. Hairline edges, a top highlight, and a solid fallback when Reduce Transparency is on.
 - Case studies open as an iOS-style sheet with a grabber and a round close button. The command menu is styled after Spotlight.
@@ -34,7 +33,7 @@ A personal portfolio for Amarachukwu Onuoha, a full-stack software engineer in N
 - Keyboard navigation, focus styles, reduced-motion and reduced-transparency support, and a static logo fallback when WebGL is unavailable. Text colours meet WCAG AA contrast, and the page stays readable with JavaScript turned off.
 
 **Performance and sharing**
-- Phones download only the robot at first; the project models load once Work comes into view (never in Save-Data mode). Bloom runs at half resolution on phones.
+- Phones download only the robot at first; the project models load once Work comes into view (never in Save-Data mode).
 - A PNG social preview (`assets/social-card.png`) for WhatsApp, LinkedIn and X, an iPhone home-screen icon, and Person structured data for search engines.
 
 ## The logo
@@ -42,7 +41,7 @@ A personal portfolio for Amarachukwu Onuoha, a full-stack software engineer in N
 An A with an orbiting O, for Amarachukwu Onuoha. The orbit passes behind the A at the top and in front of it at the bottom.
 
 - `assets/logo-mark.svg`: for light backgrounds (Dark Knight and Laguna).
-- `assets/logo-mark-light.svg`: for dark backgrounds (Dr. White and Cold Blue).
+- `assets/logo-mark-light.svg`: for dark backgrounds such as the social card (Dr. White and Cold Blue).
 - `assets/favicon.svg`, `assets/apple-touch-icon.png`, and the social preview as `assets/social-card.svg` (source) and `assets/social-card.png` (what gets shared).
 
 Palette: Dr. White `#F9FAFB`, Cold Blue `#7DE2DF`, Laguna `#35ACBE`, Dark Knight `#1A1D2E`.
@@ -77,7 +76,7 @@ Open `http://localhost:8080`.
 - `index.html`: page sections, metadata, the logo symbol and the script tags.
 - `app.js`: project content (including which model each project uses), the command menu answers, case studies and all GSAP choreography.
 - `scene.js`: the WebGL scene: models, shaders, particles, post-processing and scroll links.
-- `styles.css`: layout, day and night themes, and responsive rules.
+- `styles.css`: layout, the light theme and responsive rules.
 - `assets/`: logo, favicon, social preview and models.
 
 To swap a project's model, add `<name>.glb` to `assets/models/`, add `<name>` to `MODELS` in `scene.js` (with a size and an optional rotation), and set `model: '<name>'` on the project in `app.js`.

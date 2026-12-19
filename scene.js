@@ -6,8 +6,8 @@
    - A GPU particle system that rebuilds itself as imported models
      (sampled from their surfaces) and as the logo (imported from SVG).
      Morph progress is a single uniform tweened by GSAP.
-   - Post: bloom (night), then chromatic aberration driven by scroll
-     velocity, vignette and film grain.
+   - Light theme only: Gideon is white ceramic, the particles are
+     navy and Laguna. Post: a slight colour split on fast scrolls.
    ===================================================================== */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -15,7 +15,6 @@ import { SVGLoader } from 'three/addons/loaders/SVGLoader.js';
 import { MeshSurfaceSampler } from 'three/addons/math/MeshSurfaceSampler.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
@@ -90,7 +89,7 @@ const COL = {
   white: new THREE.Color('#F9FAFB'), cold: new THREE.Color('#7DE2DF'),
   laguna: new THREE.Color('#35ACBE'), knight: new THREE.Color('#1A1D2E')
 };
-const shared = { uTime: { value: 0 }, uDay: { value: root.dataset.theme === 'day' ? 1 : 0 } };
+const shared = { uTime: { value: 0 }, uDay: { value: 1 } };   // the site is light-only; the shaders keep a uDay switch
 
 /* ---------------- Particles ---------------- */
 const toArr = new Float32Array(COUNT * 3);
@@ -273,9 +272,6 @@ const composer = new EffectComposer(renderer);
 composer.setPixelRatio(DPR);
 composer.setSize(innerWidth, innerHeight);
 composer.addPass(new RenderPass(scene, camera));
-const bloomScale = mobile ? 0.5 : 1;   // half-resolution bloom on phones
-const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth * bloomScale, innerHeight * bloomScale), mobile ? 0.4 : 0.7, 0.6, 0.1); 
-composer.addPass(bloom);
 const fx = new ShaderPass({
   uniforms: { tDiffuse: { value: null }, uTime: shared.uTime, uDay: shared.uDay, uVel: { value: 0 }, uRes: { value: new THREE.Vector2(innerWidth, innerHeight) } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
@@ -570,18 +566,10 @@ addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') touchHold = 
 const ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), hit = new THREE.Vector3();
 
 /* ---------------- Theme ---------------- */
-function applyTheme() {
-  const day = root.dataset.theme === 'day';
-  // Background as scene.background (not the clear colour) so the composer keeps it in linear space.
-  scene.background = (day ? COL.white : COL.knight).clone();
-  bloom.enabled = !day;
-  const blend = day ? THREE.NormalBlending : THREE.AdditiveBlending;
-  [pMat, dMat, holoMat, shadowMat].forEach(m => { m.blending = blend; m.needsUpdate = true; });
-  holoMat.depthWrite = day;
-  if (gsap) gsap.to(shared.uDay, { value: day ? 1 : 0, duration: 0.6 }); else shared.uDay.value = day ? 1 : 0;
-}
-new MutationObserver(applyTheme).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
-applyTheme();
+// Light theme. Background as scene.background (not the clear colour) so the composer keeps it in linear space.
+scene.background = COL.white.clone();
+[pMat, dMat, holoMat, shadowMat].forEach(m => { m.blending = THREE.NormalBlending; m.needsUpdate = true; });
+holoMat.depthWrite = true;
 
 /* ---------------- Resize ---------------- */
 function resize() {
@@ -589,7 +577,6 @@ function resize() {
   camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight, false);
   composer.setSize(innerWidth, innerHeight);
-  bloom.setSize(innerWidth * bloomScale, innerHeight * bloomScale);
   fx.uniforms.uRes.value.set(innerWidth, innerHeight);
   const t = layoutFor(state.layout); Object.assign(place, t);
 }
@@ -696,6 +683,6 @@ loadRobot()
   });
 window.amaraScene = { morphTo, setLayout, targets };
 if (location.search.includes("debug")) {
-  window.__dbg = { renderer, composer, scene, fx, bloom, pMat, dMat, holoMat, dust, points };
+  window.__dbg = { renderer, composer, scene, fx, pMat, dMat, holoMat, dust, points };
   window.amaraScene.sampleFor = (obj, size) => { const t = sampleObject(obj, COUNT); normalize(t.p, size); return shuffle(t); };
 }

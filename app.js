@@ -193,7 +193,7 @@ function heroIntro() {
   const tl = G.timeline({ defaults: { ease: 'expo.out' } });
   tl.fromTo(nameLetters, { yPercent: 105 }, { yPercent: 0, duration: 1.2, stagger: 0.05 })
     .from('.hero-meta .mono, .hero-kicker', { y: 10, opacity: 0, duration: 0.9, stagger: 0.06 }, 0.15)
-    .from('.hero-line, .hero-copy, .scroll-cue, .stage-caption', { y: 18, opacity: 0, duration: 1, stagger: 0.07 }, 0.35)
+    .from('.hero-line, .hero-copy, .scroll-cue', { y: 18, opacity: 0, duration: 1, stagger: 0.07 }, 0.35)
     .add(startKinetic, 0.9)
     .add(() => {
       // Created only now, from known values, so the scrub never captures a mid-intro position.
@@ -248,33 +248,6 @@ function tickClock() {
 }
 tickClock(); setInterval(tickClock, 15000);
 $('#year').textContent = new Date().getFullYear();
-
-/* ================= Theme: circular wipe from the toggle ================= */
-function setTheme(next, remember = true) {
-  document.documentElement.dataset.theme = next;
-  if (remember) { try { localStorage.setItem('amara-theme', next); } catch (e) {} }
-}
-// Follow the device's appearance (it may switch at sunset) until the visitor picks one with the toggle.
-matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', e => {
-  let saved = null;
-  try { saved = localStorage.getItem('amara-theme'); } catch (err) {}
-  if (!saved) setTheme(e.matches ? 'night' : 'day', false);
-});
-function toggleTheme(origin) {
-  const next = document.documentElement.dataset.theme === 'night' ? 'day' : 'night';
-  const wipe = $('#theme-wipe');
-  if (!G || reduced) { setTheme(next); return; }
-  const r = (origin || $('#theme-toggle')).getBoundingClientRect();
-  const x = r.left + r.width / 2, y = r.top + r.height / 2;
-  wipe.style.background = next === 'night' ? '#1A1D2E' : '#F9FAFB';
-  G.timeline()
-    .set(wipe, { visibility: 'visible', clipPath: `circle(0px at ${x}px ${y}px)` })
-    .to(wipe, { clipPath: `circle(${Math.hypot(innerWidth, innerHeight)}px at ${x}px ${y}px)`, duration: 0.7, ease: 'power3.in' })
-    .add(() => setTheme(next))
-    .to(wipe, { opacity: 0, duration: 0.45, ease: 'power1.out' }, '+=0.05')
-    .set(wipe, { visibility: 'hidden', opacity: 1 });
-}
-$('#theme-toggle').addEventListener('click', e => toggleTheme(e.currentTarget));
 
 /* ================= Rotating word ================= */
 (function swapper() {
@@ -564,8 +537,7 @@ const commands = [
   { label: 'Jump to contact', hint: 'Go', keys: 'hire email reach talk', run: go('#contact') },
   { label: 'Open GitHub', hint: 'Link', keys: 'code repos profile', run: () => { pal.close(); open(GITHUB, '_blank', 'noopener'); } },
   { label: 'Copy GitHub profile link', hint: 'Action', keys: 'share', run: () => { pal.close(); copyProfile(); } },
-  { label: 'Say hi to Gideon', hint: 'Fun', keys: 'robot wave hello gideon', run: () => { pal.close(); scrollToTarget('#top'); setTimeout(() => emit('amara:poke'), 900); } },
-  { label: 'Switch light / dark', hint: 'Action', keys: 'theme mode night day', run: () => { pal.close(); toggleTheme(); } }
+  { label: 'Say hi to Gideon', hint: 'Fun', keys: 'robot wave hello gideon', run: () => { pal.close(); scrollToTarget('#top'); setTimeout(() => emit('amara:poke'), 900); } }
 ];
 const answers = [
   { re: /\b(who|about|amara|yourself)\b/i, a: 'Amarachukwu Onuoha: a full-stack software engineer in Nigeria and a Software Engineering student at Augustine University. Web products, AI integration and cybersecurity.' },
