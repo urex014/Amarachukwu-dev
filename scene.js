@@ -6,8 +6,9 @@
    - A GPU particle system that rebuilds itself as imported models
      (sampled from their surfaces) and as the logo (imported from SVG).
      Morph progress is a single uniform tweened by GSAP.
-   - Light theme only: Gideon is white ceramic, the particles are
-     navy and Laguna. Post: a slight colour split on fast scrolls.
+   - Light theme only, monochrome: Gideon is white ceramic with a grey
+     rim, the particles are graphite and grey. Post: a slight colour
+     split on fast scrolls.
    ===================================================================== */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -85,9 +86,10 @@ camera.position.set(0, 0, 8);
 const stage = new THREE.Group();
 scene.add(stage);
 
+// Monochrome Magic: white, graphite, and greys mixed from graphite.
 const COL = {
-  white: new THREE.Color('#F9FAFB'), cold: new THREE.Color('#7DE2DF'),
-  laguna: new THREE.Color('#35ACBE'), knight: new THREE.Color('#1A1D2E')
+  white: new THREE.Color('#FFFFFF'), silver: new THREE.Color('#C8C8C8'),
+  gray: new THREE.Color('#8A8A8A'), graphite: new THREE.Color('#333333')
 };
 const shared = { uTime: { value: 0 }, uDay: { value: 1 } };   // the site is light-only; the shaders keep a uDay switch
 
@@ -118,7 +120,7 @@ const pMat = new THREE.ShaderMaterial({
     uProgress: { value: 1 }, uSize: { value: mobile ? 34 : 28 }, uPixelRatio: { value: DPR },
     uNoise: { value: 0.05 }, uAlpha: { value: 0 },
     uMouse: { value: new THREE.Vector3(99, 99, 99) }, uMouseStrength: { value: 0 },
-    uC1: { value: COL.cold }, uC2: { value: COL.laguna }, uC3: { value: COL.white }, uInk: { value: COL.knight }
+    uC1: { value: COL.silver }, uC2: { value: COL.gray }, uC3: { value: COL.white }, uInk: { value: COL.graphite }
   },
   vertexShader: /* glsl */`
     uniform float uTime, uProgress, uSize, uPixelRatio, uNoise, uMouseStrength;
@@ -186,7 +188,7 @@ const dPos = new Float32Array(DUST * 3);
 for (let i = 0; i < DUST; i++) { dPos[i * 3] = (Math.random() - 0.5) * 22; dPos[i * 3 + 1] = (Math.random() - 0.5) * 13; dPos[i * 3 + 2] = -Math.random() * 10 + 1.5; }
 dGeo.setAttribute('position', new THREE.BufferAttribute(dPos, 3));
 const dMat = new THREE.ShaderMaterial({
-  uniforms: { ...shared, uPixelRatio: { value: DPR }, uC: { value: COL.cold }, uInk: { value: COL.knight } },
+  uniforms: { ...shared, uPixelRatio: { value: DPR }, uC: { value: COL.silver }, uInk: { value: COL.graphite } },
   vertexShader: /* glsl */`
     uniform float uTime, uPixelRatio;
     varying float vA;
@@ -211,7 +213,7 @@ scene.add(dust);
 
 /* ---------------- Hologram material (skinned + morph aware) ---------------- */
 const holoMat = new THREE.ShaderMaterial({
-  uniforms: { ...shared, uDissolve: { value: 0 }, uAlpha: { value: 1 }, uC1: { value: COL.cold }, uC2: { value: COL.laguna }, uInk: { value: COL.knight }, uW: { value: COL.white } },
+  uniforms: { ...shared, uDissolve: { value: 0 }, uAlpha: { value: 1 }, uC1: { value: COL.silver }, uC2: { value: COL.gray }, uInk: { value: COL.graphite }, uW: { value: COL.white } },
   vertexShader: /* glsl */`
     #include <common>
     #include <morphtarget_pars_vertex>
@@ -254,13 +256,13 @@ const holoMat = new THREE.ShaderMaterial({
       float band = smoothstep(0.0, 0.02, sweep) * (1.0 - smoothstep(0.02, 0.07, sweep));
       vec3 night = uC2 * 0.14 + uC1 * fres * 1.1 + uC1 * scan * 0.08 + uC1 * band * 0.35 + uW * edge * 1.4;
       float nightA = 0.08 + fres * 0.85 + scan * 0.05 + band * 0.2 + edge;
-      // Day: white ceramic, like a product shot. Soft key light, sky fill, a Laguna rim.
+      // Day: white ceramic, like a product shot. Soft key light, sky fill, a grey rim.
       vec3 L = normalize(vec3(-0.4, 0.7, 0.6));
       float key = max(dot(N, L), 0.0);
       float sky = 0.5 + 0.5 * N.y;
       float spec = pow(max(dot(N, normalize(L + V)), 0.0), 48.0);
       vec3 ceramic = uW * (0.46 + 0.36 * key + 0.16 * sky);
-      ceramic = mix(ceramic, uC2 * 0.9, (1.0 - key) * 0.12);   // cool tint in the shadows
+      ceramic = mix(ceramic, uC2 * 0.9, (1.0 - key) * 0.12);   // soft grey in the shadows
       ceramic = mix(ceramic, uC2, fres * 0.45) + spec * 0.35 + uC2 * edge * 1.2;
       gl_FragColor = vec4(mix(night, ceramic, uDay), mix(nightA, 1.0, uDay) * uAlpha);
     }`,
@@ -426,7 +428,7 @@ stage.add(robotHolder);
 
 /* Soft contact shadow under the robot (a glow at night). */
 const shadowMat = new THREE.ShaderMaterial({
-  uniforms: { uAlpha: { value: 0 }, uDay: shared.uDay, uC: { value: COL.laguna }, uInk: { value: COL.knight } },
+  uniforms: { uAlpha: { value: 0 }, uDay: shared.uDay, uC: { value: COL.gray }, uInk: { value: COL.graphite } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
   fragmentShader: `uniform float uAlpha, uDay; uniform vec3 uC, uInk; varying vec2 vUv;
     void main(){ float d = length((vUv - 0.5) * 2.0); float a = smoothstep(1.0, 0.0, d); a *= a;

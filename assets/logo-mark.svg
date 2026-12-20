@@ -11,7 +11,7 @@
       <path d="M50 6 88.5 92 73.5 92 50 37Z" fill="#000" stroke="#000" stroke-width="8" stroke-linejoin="round"/>
     </mask>
   </defs>
-  <g mask="url(#ao-back)"><path transform="translate(50 60) rotate(-12)" d="M-40 0A40 11 0 0 1 40 0" fill="none" stroke="#35ACBE" stroke-width="6" stroke-linecap="round"/></g>
-  <g fill="#1A1D2E" mask="url(#ao-legs)"><path d="M50 6 50 37 26.5 92 11.5 92Z"/><path d="M50 6 88.5 92 73.5 92 50 37Z"/></g>
-  <path transform="translate(50 60) rotate(-12)" d="M-40 0A40 11 0 0 0 40 0" fill="none" stroke="#35ACBE" stroke-width="6" stroke-linecap="round"/>
+  <g mask="url(#ao-back)"><path transform="translate(50 60) rotate(-12)" d="M-40 0A40 11 0 0 1 40 0" fill="none" stroke="#8A8A8A" stroke-width="6" stroke-linecap="round"/></g>
+  <g fill="#333333" mask="url(#ao-legs)"><path d="M50 6 50 37 26.5 92 11.5 92Z"/><path d="M50 6 88.5 92 73.5 92 50 37Z"/></g>
+  <path transform="translate(50 60) rotate(-12)" d="M-40 0A40 11 0 0 0 40 0" fill="none" stroke="#8A8A8A" stroke-width="6" stroke-linecap="round"/>
 </svg>
