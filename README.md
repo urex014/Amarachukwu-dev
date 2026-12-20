@@ -88,6 +88,4 @@ All loaded from jsDelivr, so there is no build step: three.js 0.170.0, GSAP 3.13
 
 ## Hosting
 
-Upload this directory to any static host. Asset URLs are relative, so it also works from a subfolder. Before publishing at a new URL, update `og:url` and `og:image` in `index.html`.
-
-The hosted ChatGPT Site and this repository are separate deployments. Pushing here does not automatically update the ChatGPT Site.
+Live at https://amarachukwu.name.ng/. Upload this directory to any static host. Asset URLs are relative, so it also works from a subfolder. The canonical URL, `og:url`, `og:image`, `twitter:image` and the structured data in `index.html` point to amarachukwu.name.ng: update them if the domain changes.
