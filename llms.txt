@@ -1,0 +1,23 @@
+# Amarachukwu Onuoha
+
+> Amarachukwu Onuoha, or Amara, is a full-stack software engineer in Nigeria and a Software Engineering student at Augustine University, building web products, AI tools and secure systems.
+
+## Projects
+
+- [Outreachly](https://amarachukwu.name.ng/projects/outreachly/): A B2B lead discovery and outreach platform that brings business search, saved prospects, and follow-ups into one workflow.
+- [Gideon](https://amarachukwu.name.ng/projects/gideon/): A desktop AI assistant built around a small, expandable overlay, with conversation and connected tools close at hand.
+- [NationOS](https://amarachukwu.name.ng/projects/nationos/): A decision-support and future-planning prototype for Nigerian public institutions, connecting evidence, options, and decision history.
+- [PlugPage](https://amarachukwu.name.ng/projects/plugpage/): A website service for small businesses that need a clear, credible home beyond social media.
+- [Opiniated](https://amarachukwu.name.ng/projects/opiniated/): A survey rewards platform connecting survey completion with points, referral accounting, and admin-managed payouts.
+- [NVAS](https://amarachukwu.name.ng/projects/nvas/): A Network Vulnerability Assessment System developed as a cybersecurity training project during my SIWES placement.
+
+## Short answers
+
+- Which technologies does Amara use? Mostly Next.js, React and TypeScript on the front, Node.js, MongoDB and Python behind, and Tauri, Rust and SQLite for desktop work.
+- Can Amara build a website for my business? Yes. PlugPage is a website service for small businesses: clear landing pages, with enquiries sent straight to WhatsApp.
+- How do I get in touch? Use the WhatsApp button or the email address in the contact section of this site, or find Amara on GitHub as urex014.
+
+## Links
+
+- [Home and contact](https://amarachukwu.name.ng/)
+- [GitHub](https://github.com/urex014)
