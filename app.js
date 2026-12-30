@@ -1,18 +1,12 @@
 'use strict';
 
-/* =====================================================================
-   Amara — page logic and GSAP choreography.
-   The WebGL scene lives in scene.js; this file talks to it with events:
-     amara:shape   { shape, layout }   -> which model the particles should become
-     amara:wave                         -> ask the robot to wave
-   and listens for:
-     amara:progress { ratio }  /  amara:ready
-   ===================================================================== */
+/* Amara: a scroll-driven version of an Outreachly video.
+   Content first, then the scenes, then the phone, then the ordinary page parts.
+   If motion is reduced or GSAP can't load, the scenes simply stack down the page instead. */
 
-/* ================= Content ================= */
 const projects = [
   {
-    id: 'outreachly', name: 'Outreachly', cat: 'web', model: 'lantern', modelLabel: 'Lantern', modelWhy: 'finding what is out there',
+    id: 'outreachly', who: 'reachy-found', name: 'Outreachly', cat: 'web',
     category: 'Web product / Lead discovery',
     subtitle: 'Find businesses. Start better conversations.',
     summary: 'A B2B lead discovery and outreach platform that brings business search, saved prospects, and follow-ups into one workflow.',
@@ -23,7 +17,7 @@ const projects = [
     link: 'https://outreachly.name.ng', linkLabel: 'Visit Outreachly'
   },
   {
-    id: 'gideon', name: 'Gideon', cat: 'ai', model: 'robot', modelLabel: 'Robot', modelWhy: 'an assistant with a body',
+    id: 'gideon', who: 'reachy-told-you', name: 'Gideon', cat: 'ai',
     category: 'Desktop app / AI assistant',
     subtitle: 'A little help. Right where you work.',
     summary: 'A desktop AI assistant built around a small, expandable overlay, with conversation and connected tools close at hand.',
@@ -33,7 +27,7 @@ const projects = [
     role: 'Desktop architecture, interface development, assistant orchestration, and integrations.'
   },
   {
-    id: 'nationos', name: 'NationOS', cat: 'ai', model: 'watch', modelLabel: 'Chronograph', modelWhy: 'seeing what comes next',
+    id: 'nationos', who: 'reachy-looking', name: 'NationOS', cat: 'ai',
     category: 'Hackathon prototype / Decision support',
     subtitle: 'A clearer picture. A better next step.',
     summary: 'A decision-support and future-planning prototype for Nigerian public institutions, connecting evidence, options, and decision history.',
@@ -43,7 +37,7 @@ const projects = [
     role: 'AI integration and collaboration on the hackathon prototype.'
   },
   {
-    id: 'plugpage', name: 'PlugPage', cat: 'web', model: 'flower', modelLabel: 'Flower', modelWhy: 'small businesses, in bloom',
+    id: 'plugpage', who: 'reachy-found', name: 'PlugPage', cat: 'web',
     category: 'Web service / Small businesses',
     subtitle: 'A proper website for your next big step.',
     summary: 'A website service for small businesses that need a clear, credible home beyond social media.',
@@ -54,7 +48,7 @@ const projects = [
     link: 'https://plugpage.pages.dev', linkLabel: 'Visit PlugPage'
   },
   {
-    id: 'opiniated', name: 'Opiniated', cat: 'web', model: 'camera', modelLabel: 'Camera', modelWhy: 'capturing what people think',
+    id: 'opiniated', who: 'reachy-hello', name: 'Opiniated', cat: 'web',
     category: 'Web product / Survey rewards',
     subtitle: 'Surveys, rewards, and the systems behind them.',
     summary: 'A survey rewards platform connecting survey completion with points, referral accounting, and admin-managed payouts.',
@@ -65,7 +59,7 @@ const projects = [
     link: 'https://opiniated.vercel.app', linkLabel: 'Visit Opiniated'
   },
   {
-    id: 'nvas', name: 'NVAS', cat: 'security', model: 'helmet', modelLabel: 'Helmet', modelWhy: 'protection first',
+    id: 'nvas', who: 'reachy-surprised', name: 'NVAS', cat: 'security',
     category: 'Cybersecurity / Learning project',
     subtitle: 'Make network exposure easier to understand.',
     summary: 'A Network Vulnerability Assessment System developed as a cybersecurity training project during my SIWES placement.',
@@ -76,548 +70,363 @@ const projects = [
   }
 ];
 
-const GITHUB = 'https://github.com/urex014';
-const stack = ['Next.js', 'TypeScript', 'React', 'Node.js', 'MongoDB', 'Python', 'Rust', 'Tauri', 'SQLite', 'Docker', 'Linux', 'WebGL'];
-const swaps = ['useful web products.', 'AI that stays out of the way.', 'systems that hold up.', 'small ideas into real things.'];
+/* What each project looks like, drawn flat like the crew. 300 x 260. */
+const LIME = '#B7FF4A', DEEP = '#7DB82E', INK = '#000', COAL = '#2B2B2B', GREY = '#8A8A8A', FOG = '#D6D6D6';
+const draw = {
+  outreachly: `<rect x="18" y="22" width="264" height="222" rx="22" fill="${COAL}"/><path d="M18 74h264v148a22 22 0 0 1-22 22H40a22 22 0 0 1-22-22z" fill="#fff"/><rect x="38" y="40" width="110" height="16" rx="8" fill="${LIME}"/>${[0, 1, 2, 3].map(i => `<rect x="38" y="${92 + i * 37}" width="78" height="16" rx="8" fill="${INK}"/><rect x="128" y="${92 + i * 37}" width="50" height="16" rx="8" fill="${FOG}"/><rect x="190" y="${87 + i * 37}" width="74" height="26" rx="8" fill="${LIME}"/>`).join('')}`,
+  gideon: `<rect x="26" y="20" width="248" height="184" rx="20" fill="#fff"/><rect x="38" y="32" width="224" height="160" rx="10" fill="${COAL}"/><path d="M84 32h132v34a18 18 0 0 1-18 18h-96a18 18 0 0 1-18-18z" fill="${INK}"/><circle cx="110" cy="57" r="10" fill="${LIME}"/><rect x="130" y="50" width="66" height="14" rx="7" fill="#fff"/><rect x="56" y="104" width="112" height="28" rx="14" fill="${GREY}"/><rect x="118" y="144" width="126" height="28" rx="14" fill="${LIME}"/><path d="M6 204h288v12a24 24 0 0 1-24 24H30a24 24 0 0 1-24-24z" fill="#fff"/><path d="M6 222h288a24 24 0 0 1-24 18H30a24 24 0 0 1-24-18z" fill="${GREY}"/>`,
+  nationos: `<rect x="18" y="20" width="264" height="224" rx="24" fill="#fff"/><g>${[[52, 92, FOG], [102, 128, GREY], [152, 74, FOG], [202, 152, LIME]].map(([x, h, c]) => `<rect x="${x}" y="${216 - h}" width="38" height="${h}" rx="10" fill="${c}"/>`).join('')}</g><path d="M60 98 118 66l54 44 66-72" fill="none" stroke="${INK}" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><circle cx="238" cy="40" r="15" fill="${INK}"/><rect x="38" y="214" width="224" height="10" rx="5" fill="${INK}"/>`,
+  plugpage: `<rect x="34" y="60" width="232" height="184" rx="18" fill="${COAL}"/><path d="M34 226h232a18 18 0 0 1-18 18H52a18 18 0 0 1-18-18z" fill="${GREY}"/>${[0, 1, 2, 3, 4].map(i => `<path d="M${20 + i * 52} 24h52v66a26 26 0 0 1-52 0z" fill="${i % 2 ? '#fff' : LIME}"/>`).join('')}<rect x="20" y="16" width="260" height="22" rx="11" fill="#fff"/><rect x="54" y="134" width="104" height="76" rx="12" fill="#fff"/><circle cx="106" cy="172" r="20" fill="${LIME}"/><path d="M180 130h62v114h-62z" fill="${INK}"/><circle cx="193" cy="190" r="5" fill="${LIME}"/>`,
+  opiniated: `<rect x="34" y="24" width="184" height="222" rx="22" fill="${COAL}"/><rect x="48" y="44" width="156" height="188" rx="12" fill="#fff"/><rect x="88" y="10" width="76" height="36" rx="14" fill="${GREY}"/>${[0, 1, 2].map(i => `<rect x="62" y="${68 + i * 48}" width="30" height="30" rx="9" fill="${[LIME, LIME, FOG][i]}"/><rect x="104" y="${76 + i * 48}" width="82" height="14" rx="7" fill="${INK}"/>`).join('')}<g stroke="${INK}" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="m70 83 6 7 11-13M70 131l6 7 11-13"/></g><g>${[224, 190, 156].map(y => `<ellipse cx="228" cy="${y}" rx="54" ry="22" fill="${DEEP}"/><ellipse cx="228" cy="${y - 12}" rx="54" ry="22" fill="${LIME}"/>`).join('')}<ellipse cx="228" cy="144" rx="30" ry="11" fill="${DEEP}"/></g>`,
+  nvas: `<g stroke="#fff" stroke-width="6"><path d="M150 140 40 60M150 140 262 56M150 140 34 214M150 140 268 210"/></g>${[[40, 58, COAL], [262, 54, LIME], [34, 214, LIME], [268, 210, COAL]].map(([x, y, c]) => `<circle cx="${x}" cy="${y}" r="23" fill="${c}" stroke="#fff" stroke-width="6"/>`).join('')}<path d="M108 128V90a42 42 0 0 1 84 0v38" fill="none" stroke="${INK}" stroke-width="34"/><path d="M108 128V90a42 42 0 0 1 84 0v38" fill="none" stroke="#fff" stroke-width="20"/><rect x="82" y="116" width="136" height="118" rx="26" fill="${LIME}"/><path d="M82 198h136v10a26 26 0 0 1-26 26h-84a26 26 0 0 1-26-26z" fill="${DEEP}"/><circle cx="150" cy="164" r="16" fill="${INK}"/><rect x="142" y="166" width="16" height="38" rx="8" fill="${INK}"/>`
+};
+const pic = id => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="300" height="260" viewBox="0 0 300 260">${draw[id]}</svg>`);
+
+/* The scenes, in order. cap is [thin white words, bold lime words]; pose is Reachy's drawing. */
+const scenes = [
+  { id: 'hero', cap: ['Amarachukwu Onuoha builds', 'software.'], pose: 'reachy-hello', say: 'Hi!' },
+  { id: 'burst', cap: ["Let's take it", 'apart.'], pose: 'reachy-found', burst: ['gideon', 'plugpage', 'opiniated', 'nvas'] },
+  { id: 'outreachly', cap: ['Reachy finds your', 'next client.'], pose: 'reachy-found', say: 'Found one!', text: 'Outreachly, my lead discovery product. Tell Reachy your service and he hands you one list of real businesses that need it.', uses: 'Next.js, TypeScript, MongoDB, Google Places' },
+  { id: 'gideon', cap: ['Gideon waits', 'in a notch.'], pose: 'reachy-told-you', say: 'Psst…', text: "A desktop AI assistant that opens from a small notch when you need it, and stays out of the way when you don't.", uses: 'Tauri, Rust, React, Python, SQLite' },
+  { id: 'plugpage', cap: ['Your shop gets its', 'own website.'], pose: 'reachy-hello', say: "We're open!", text: 'Plenty of small businesses run on Instagram and WhatsApp alone. PlugPage gives them a clear page that sends enquiries straight to WhatsApp.', uses: 'Web design, landing pages, WhatsApp' },
+  { id: 'opiniated', cap: ['Your opinion', 'pays.'], pose: 'reachy-looking', say: 'Hmm…', text: 'People answer surveys and earn points they can cash out. Behind that sit signature checks, referrals and bank payouts.', uses: 'Next.js, MongoDB, CPX Research, Paystack' },
+  { id: 'nvas', cap: ['See what your network', 'is showing.'], pose: 'reachy-surprised', say: "That's open?!", text: 'NVAS scans a network you have permission to test, then explains the open ports and services in words you can act on.', uses: 'Next.js, Nmap, Wireshark, Docker, Linux' }
+];
+/* The whole crew, for the footer. The number is each one's height next to Reachy. */
+const everyone = [['freelancer', .68], ['message', .56], ['reachy-found', 1], ['client-needs', .74], ['client-doesnt', .64]];
+/* What people tap on the end card, and how it reads in the WhatsApp message. */
+const asks = [['A website', 'a website'], ['An app', 'an app'], ['An AI tool', 'an AI tool'], ['Something else', 'something else']];
+
+/* The phone, top plate first. */
+const layers = [
+  { name: 'Glass', who: 'reachy-hello', title: 'Glass: what people touch', uses: 'It has to work on a real phone, on a slow connection, with one thumb.' },
+  { name: 'Interface', who: 'reachy-found', title: 'Interface: what they see', uses: 'React, Next.js, TypeScript, Tailwind CSS and React Native.' },
+  { name: 'Logic', who: 'reachy-told-you', title: 'Logic: what it does', uses: 'Node.js, Express, Python and the APIs that connect everything.' },
+  { name: 'Data', who: 'reachy-looking', title: 'Data: what it remembers', uses: 'MongoDB, Prisma and SQLite. Reachy knows where everything is.' },
+  { name: 'Shell', who: 'reachy-surprised', title: 'Shell: what holds it all', uses: 'Docker, Linux, Tauri and Rust, with security checked at the door.' }
+];
+const GITHUB = 'https://github.com/urex014', WHATSAPP = 'https://wa.me/2349014442677', EMAIL = 'amarachukwuonuohabars007@gmail.com';
 
 /* ================= Helpers ================= */
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
-const G = window.gsap;
-const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const finePointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
-const compact = matchMedia('(max-width: 860px), (pointer: coarse)').matches;
+const G = window.gsap, ST = window.ScrollTrigger;
+const root = document.documentElement;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const lerp = (a, b, t) => a + (b - a) * t;
-const emit = (name, detail) => document.dispatchEvent(new CustomEvent(name, { detail }));
-
-if (G) {
-  const plugins = ['ScrollTrigger', 'ScrollSmoother', 'SplitText', 'DrawSVGPlugin', 'Flip', 'CustomEase'].map(n => window[n]).filter(Boolean);
-  G.registerPlugin(...plugins);
-  if (window.CustomEase) CustomEase.create('amara', '0.625, 0.05, 0, 1');
-} else {
-  document.documentElement.classList.add('no-gsap');
-}
-const EASE = window.CustomEase ? 'amara' : 'expo.inOut';
-
-function lagosTime() {
-  return new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Africa/Lagos' }).format(new Date());
-}
-function lagosHour() { return Number(lagosTime().slice(0, 2)); }
-
+const src = n => `assets/crew/${n}.webp`;
+const PHONE = '(max-width: 860px) and (max-aspect-ratio: 11/10)';   // a phone held upright; sideways uses the wide layout
+const small = () => matchMedia(PHONE).matches;
+const lagosTime = () => new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Africa/Lagos' }).format(new Date());
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 let toastTimer;
-function toast(msg) {
-  const t = $('#toast');
-  t.textContent = msg; t.hidden = false;
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { t.hidden = true; }, 2600);
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 2600); }
+async function copyEmail() { try { await navigator.clipboard.writeText(EMAIL); toast('Email copied'); } catch (e) { toast(EMAIL); } }
+
+/* ================= Markup ================= */
+/* A caption: every word is its own piece so it can pop in; the whole line is read out once. */
+const caption = (cap, tag = 'h2', id = '') => `<${tag} class="cap"${id ? ` id="${id}"` : ''} aria-label="${esc(cap.join(' '))}">${cap.map((l, i) => `<span class="${i ? 'hot' : ''}" aria-hidden="true">${l.split(' ').map(w => `<b>${esc(w)}</b>`).join(' ')}</span>`).join(' ')}</${tag}>`;
+$$('[data-cap]').forEach(el => { el.outerHTML = caption(el.dataset.cap.split('|'), 'h2', el.id); });
+
+const bits = Array.from({ length: 26 }, (_, i) => `<i style="left:${(i * 37 + 5) % 100}%;top:${28 + (i * 53 + 9) % 42}%;background:${['#B7FF4A', '#fff', '#555'][i % 3]};rotate:${(i * 47) % 180}deg"></i>`).join('');
+const extras = { gideon: '<i class="beam"></i>', opiniated: `<div class="bits">${bits}</div>` };
+const reachy = s => `<div class="who"><i class="shade"></i><img src="${src(s.pose)}" alt="" draggable="false">${s.say ? `<span class="say">${esc(s.say)}</span>` : ''}</div>`;
+const nameOf = id => projects.find(p => p.id === id).name;
+
+$('#crew-stage').innerHTML = scenes.map((s, i) => `
+  <section class="scene" data-scene="${s.id}">
+    <div class="backdrop" aria-hidden="true">${extras[s.id] || ''}</div>
+    ${caption(s.cap, i ? 'h2' : 'h1')}
+    <div class="act${s.burst ? ' act-burst' : ''}">
+      ${s.burst ? s.burst.map(id => `<figure class="bit"><img src="${pic(id)}" alt="" draggable="false"><figcaption>${esc(nameOf(id))}</figcaption></figure>`).join('') : ''}
+      ${s.text ? `<img class="thing" src="${pic(s.id)}" alt="" draggable="false">` : ''}${reachy(s)}
+    </div>
+    ${i === 0 ? '<p class="line">Full-stack software engineer in Nigeria. Web products, AI tools and secure systems.</p><p class="go"><a class="pill lime" href="#work">See the projects</a><span class="hint">or keep scrolling</span></p>' : ''}
+    ${s.text ? `<div class="note"><p>${esc(s.text)}</p><p class="made">${esc(s.uses)}</p><button class="pill" data-project="${s.id}">Open ${esc(nameOf(s.id))}</button></div>` : ''}
+  </section>`).join('') + '<svg class="ring" id="ring" aria-hidden="true"><circle r="0"/></svg>';
+$('#phone-panels').innerHTML = layers.map(l => `<li class="panel"><h3><mark>${esc(l.title.split(':')[0])}</mark>${esc(l.title.split(':')[1])}</h3><p>${esc(l.uses)}</p></li>`).join('');
+$('#layer-tags').innerHTML = layers.map(l => `<span>${l.name}</span>`).join('');
+$('#project-index').innerHTML = projects.map(p => `<li><button class="row" data-project="${p.id}"><span class="row-name"><img src="${pic(p.id)}" alt="">${esc(p.name)}</span><span class="row-meta">${esc(p.category.split(' / ').join(', '))}</span><span class="tag">${esc(p.subtitle)}</span></button></li>`).join('');
+$('#town').innerHTML = `<div class="everyone" role="img" aria-label="The whole Outreachly crew: the freelancer, the message, Reachy, the client who needs you and the client who doesn't">${everyone.map(([img, h]) => `<span style="--s:${h}"><i class="shade"></i><img src="${src('edge-' + img)}" alt="" draggable="false"></span>`).join('')}</div>`;
+
+/* End card: pick one, and the WhatsApp message is already started. */
+const askBox = $('#asks');
+askBox.innerHTML = asks.map(([t], i) => `<button class="pill" aria-pressed="false" data-ask="${i}">${t}</button>`).join('');
+askBox.addEventListener('click', e => {
+  const b = e.target.closest('[data-ask]'); if (!b) return;
+  $$('button', askBox).forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  $('#wa').href = `${WHATSAPP}?text=${encodeURIComponent(`Hi Amara! I'd like to talk about ${asks[b.dataset.ask][1]}.`)}`;
+  if (G && !calm()) G.fromTo(b, { scale: .88 }, { scale: 1, duration: .45, ease: 'back.out(3)' });
+});
+
+/* Plate artwork, drawn on a 260 x 520 plate. */
+const slab = (fill, extra = '') => `<rect x="1" y="1" width="258" height="518" rx="34" fill="${fill}" stroke="#0B0B0F" stroke-width="2" ${extra}/>`;
+const art = [
+  slab('rgba(255,255,255,.24)') + '<path d="M40 470 210 40M80 480 236 88" stroke="#fff" stroke-width="3" opacity=".55"/><rect x="98" y="18" width="64" height="16" rx="8" fill="#0B0B0F"/>',
+  slab('#FFFFFF') + '<g fill="#0B0B0F"><rect x="24" y="52" width="130" height="24"/><rect x="24" y="88" width="190" height="10" opacity=".45"/></g><rect x="24" y="118" width="212" height="112" fill="#D6D6D6"/><g fill="#fff" stroke="#0B0B0F" stroke-width="2"><rect x="24" y="248" width="212" height="44"/><rect x="24" y="302" width="212" height="44"/><rect x="24" y="356" width="212" height="44"/></g><g fill="#B7FF4A"><rect x="172" y="260" width="52" height="20"/><rect x="172" y="314" width="52" height="20"/><rect x="172" y="368" width="52" height="20"/></g><rect x="118" y="436" width="118" height="44" fill="#0B0B0F"/>',
+  slab(COAL) + '<g fill="none" stroke="#B7FF4A" stroke-width="4"><path d="M130 120V60H40V30M150 120V76H222V30M90 180H30V300M170 200H232V330M130 240V330H70V400M150 240V360H200V490M110 240V290H50"/></g><rect x="84" y="118" width="92" height="124" fill="#0B0B0F"/><rect x="104" y="144" width="52" height="72" fill="#B7FF4A"/><g fill="#fff" stroke="#0B0B0F" stroke-width="2"><rect x="150" y="390" width="80" height="46"/><rect x="24" y="300" width="34" height="50"/><rect x="190" y="290" width="46" height="60"/></g>',
+  slab(LIME) + '<g stroke="#0B0B0F" stroke-width="2" fill="#fff">' + [0,1,2,3,4,5,6].map(i => `<rect x="24" y="${40 + i * 62}" width="212" height="46"/>`).join('') + '</g><g fill="#0B0B0F">' + [0,2,3,5].map(i => `<rect x="36" y="${52 + i * 62}" width="${60 + (i * 37) % 70}" height="22"/>`).join('') + '</g><g fill="#8A8A8A">' + [1,4,6].map(i => `<rect x="36" y="${52 + i * 62}" width="${70 + (i * 29) % 80}" height="22"/>`).join('') + '</g>',
+  slab(FOG) + '<rect x="16" y="16" width="228" height="488" rx="24" fill="#BDBDBD" stroke="#0B0B0F" stroke-width="2"/><rect x="150" y="34" width="76" height="116" rx="20" fill="#0B0B0F" stroke="#0B0B0F" stroke-width="2"/><circle cx="188" cy="66" r="20" fill="#D6D6D6"/><circle cx="188" cy="116" r="20" fill="#D6D6D6"/><g fill="#0B0B0F"><circle cx="34" cy="60" r="6"/><circle cx="34" cy="486" r="6"/><circle cx="226" cy="486" r="6"/></g>'
+];
+const iso = $('#iso');
+const plates = layers.map((l, i) => {
+  const el = document.createElement('div'); el.className = 'plate';
+  el.innerHTML = `<svg class="edge" viewBox="0 0 260 520">${slab(['rgba(255,255,255,.2)', FOG, '#444', DEEP, GREY][i])}</svg><svg viewBox="0 0 260 520">${art[i]}</svg><img src="${src(l.who)}" alt="" loading="lazy">`;
+  return el;
+});
+[...plates].reverse().forEach(p => iso.appendChild(p));
+$('#axes').innerHTML = '<line/><line/><line/>';
+
+/* ================= Geometry ================= */
+function phoneGeo() {
+  const w = innerWidth, h = $('#phone-stage').clientHeight, m = small(), gap = 118;
+  const k = m ? Math.min(w * .94 / 560, h * .5 / 800) : Math.min(w * .5 / 700, (h - 90) / 800);
+  $('.phone-wrap').style.setProperty('--k', k.toFixed(3));
+  return { gap, k };
 }
-async function copyProfile() {
-  try { await navigator.clipboard.writeText(GITHUB); toast('Profile link copied'); }
-  catch (e) { toast(GITHUB); }
+const zAt = (i, gap) => (2 - i) * gap;
+const drop = z => -z * Math.sin(Math.PI / 3);                                    // where a height lands on screen
+function drawAxes(open, gap) {
+  const top = drop(2 * gap * open), bot = -top, pts = [[-262, -46], [92, 131], [262, 46]];
+  $$('#axes line').forEach((l, i) => { l.setAttribute('x1', pts[i][0]); l.setAttribute('x2', pts[i][0]); l.setAttribute('y1', pts[i][1] + top); l.setAttribute('y2', pts[i][1] + bot); });
+}
+/* Where the four projects land once they burst out from behind Reachy. */
+const corners = [[-1, -1], [1, -1], [-1, 1], [1, 1]];
+function burstTo() {
+  const a = $('.act-burst'), w = a.clientWidth, h = a.clientHeight, m = small();
+  return { x: i => corners[i][0] * Math.min(w * (m ? .33 : .34), 470), y: i => corners[i][1] * h * (m ? .36 : .27) + (m ? 0 : -h * .03) };
 }
 
-/* ================= Smooth scroll (ScrollSmoother) ================= */
-let smoother = null;
-if (G && window.ScrollSmoother && !reduced) {
-  smoother = ScrollSmoother.create({ wrapper: '#smooth-wrapper', content: '#smooth-content', smooth: 1.15, effects: true, smoothTouch: 0.1, normalizeScroll: false });
+/* ================= Still version ================= */
+function still() {
+  root.classList.add('still');
+  const put = () => {
+    const to = burstTo(); $$('.bit').forEach((b, i) => { b.style.transform = `translate(${to.x(i)}px, ${to.y(i)}px)`; });
+    const { gap } = phoneGeo();
+    plates.forEach((p, i) => { p.style.transform = `translateZ(${zAt(i, gap)}px)`; });
+    $$('#layer-tags span').forEach((t, i) => { t.style.top = drop(zAt(i, gap)) + 46 + 'px'; });
+    drawAxes(1, gap);
+  };
+  put(); addEventListener('resize', put);
+  return () => { root.classList.remove('still'); removeEventListener('resize', put); $$('.bit').forEach(b => { b.style.transform = ''; }); };
 }
-function scrollToTarget(sel) {
-  const el = typeof sel === 'string' ? $(sel) : sel;
-  if (!el) return;
-  if (smoother) smoother.scrollTo(el, true, 'top top');
-  else el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });
+
+/* ================= Live version ================= */
+/* The hop from the videos: squash, stretch, land, settle. It plays on the drawing itself, twice at most. */
+function hop(img, times = 1) {
+  const shade = img.parentElement.querySelector('.shade');
+  G.killTweensOf([img, shade]);
+  const t = G.timeline({ repeat: times - 1, defaults: { transformOrigin: '50% 100%' } });
+  t.to(img, { scaleY: .88, scaleX: 1.08, duration: .12, ease: 'power2.out' })
+    .to(img, { yPercent: -13, scaleY: 1.06, scaleX: .96, duration: .22, ease: 'power2.out' })
+    .to(shade, { scale: .7, duration: .22, ease: 'power2.out' }, '<')
+    .to(img, { yPercent: 0, duration: .2, ease: 'power2.in' })
+    .to(shade, { scale: 1, duration: .2, ease: 'power2.in' }, '<')
+    .to(img, { scaleY: .92, scaleX: 1.05, duration: .08 })
+    .to(img, { scaleY: 1, scaleX: 1, duration: .3, ease: 'back.out(3)' });
+  return t;
+}
+const pop = { opacity: 0, scale: .6, y: 26 };                      // how each caption word arrives
+
+function live() {
+  root.classList.add('live');
+  $('#phone-stage').appendChild($('#phone-panels'));
+  const stage = $('#crew-stage'), els = $$('.scene', stage), words = el => $$('.cap b', el);
+
+  /* Opening shot plays by itself, then scrolling takes over. */
+  const first = els[0];
+  // Centring in percent, set outright: read from CSS before a drawing has loaded, it would be recorded as zero.
+  G.set($$('.act .who, .act .thing', stage), { xPercent: -50, x: 0 });
+  G.timeline()
+    .from(words(first), { ...pop, duration: .5, ease: 'back.out(2)', stagger: .11 }, .1)
+    .from($('.who', first), { yPercent: 60, opacity: 0, duration: .5, ease: 'back.out(1.6)' }, .15)
+    .add(() => hop($('.who img', first), 2), .7)
+    .from($('.say', first), { scale: 0, rotation: 20, transformOrigin: '20% 100%', duration: .4, ease: 'back.out(2.4)' }, .9)
+    .from($$('.line, .go', first), { opacity: 0, y: 20, duration: .4, stagger: .1 }, .9);
+
+  /* Everything after it is one timeline tied to the scroll. Each scene opens with a circle wipe. */
+  let on = 'hero';
+  const tl = G.timeline({
+    defaults: { ease: 'back.out(1.7)', duration: .4 },
+    scrollTrigger: { trigger: stage, start: 'top top', end: () => '+=' + innerHeight * (small() ? 7.4 : 8), pin: true, scrub: .4, invalidateOnRefresh: true, refreshPriority: 2 },
+    onUpdate() {
+      const now = tl.time() < .35 ? 'hero' : tl.currentLabel();
+      if (now && now !== on) { on = now; const img = $(`[data-scene="${now}"] .who img`); if (img) hop(img); }
+    }
+  });
+  // The wipe's edge is a lime ring, like the lens of the Q. Both grow from the same point to the same size.
+  const ring = $('#ring circle'), reach = () => Math.hypot(stage.clientWidth / 2, stage.clientHeight * .62) + 20;
+  els.slice(1).forEach((el, n) => {
+    const s = scenes[n + 1], at = n ? '>' : .3;
+    G.set(el, { visibility: 'hidden' });
+    tl.addLabel(s.id, at)
+      .set(el, { visibility: 'visible' }, s.id)
+      .fromTo(el, { clipPath: 'circle(0px at 50% 62%)' }, { clipPath: () => `circle(${reach()}px at 50% 62%)`, duration: .7, ease: 'power2.inOut' }, s.id)
+      .fromTo(ring, { attr: { r: 0 } }, { attr: { r: reach }, duration: .7, ease: 'power2.inOut', immediateRender: false }, s.id)
+      .set(els[n], { visibility: 'hidden' }, s.id + '+=.72')
+      .from(words(el), { ...pop, stagger: .07 }, s.id + '+=.35')
+      .from($('.who', el), { yPercent: 40, opacity: 0, scale: .6, transformOrigin: '50% 100%' }, s.id + '+=.3');
+    if (s.burst) {
+      const to = burstTo; // read again on every refresh
+      tl.fromTo($$('.bit', el), { x: 0, y: 0, scale: .2, rotation: i => corners[i][0] * -60 }, { x: i => to().x(i), y: i => to().y(i), scale: 1, rotation: i => [-7, 6, 5, -6][i], duration: .9, stagger: .05, ease: 'back.out(1.4)' }, s.id + '+=.55')
+        .from($$('.bit figcaption', el), { opacity: 0, scale: .4, stagger: .05, duration: .3 }, s.id + '+=1.1');
+    } else {
+      tl.from($('.thing', el), { scale: 0, rotation: -14, transformOrigin: '50% 100%' }, s.id + '+=.4')
+        .from($('.note', el), { y: 120, opacity: 0, ease: 'back.out(1.3)' }, s.id + '+=.55');
+      if ($('.bits', el)) tl.from($$('.bits i', el), { x: i => (17 - i) * 14, y: 260, scale: 0, opacity: 0, stagger: .008, duration: .6, ease: 'power3.out' }, s.id + '+=.45');
+    }
+    if (s.say) tl.from($('.say', el), { scale: 0, rotation: 24, transformOrigin: '20% 100%', ease: 'back.out(2.4)' }, s.id + '+=.75');
+    tl.to({}, { duration: .85 });
+  });
+
+  /* --- Phone: closed, opened along its axis, then each plate in turn. --- */
+  let pg = phoneGeo();
+  const open = { v: 0 }, tags = $$('#layer-tags span'), lp = $$('#phone-panels .panel');
+  const arts = plates.map(p => $$('svg', p)), folk = plates.map(p => $('img', p));
+  const spread = () => {
+    plates.forEach((p, i) => { p.style.transform = `translateZ(${(zAt(i, pg.gap) * open.v + (2 - i) * 10 * (1 - open.v)).toFixed(2)}px)`; });
+    tags.forEach((t, i) => { t.style.top = (drop(zAt(i, pg.gap) * open.v) + 46).toFixed(1) + 'px'; });
+    drawAxes(open.v, pg.gap);
+  };
+  spread();
+  const pt = G.timeline({
+    defaults: { ease: 'power2.inOut', duration: 1 },
+    scrollTrigger: { trigger: '#phone-stage', start: 'top top', end: () => '+=' + innerHeight * 4.6, pin: true, scrub: .5, invalidateOnRefresh: true, refreshPriority: 1, onRefresh: () => { pg = phoneGeo(); spread(); } }
+  });
+  G.set(folk, { opacity: 0 });
+  pt.to(open, { v: 1, duration: 1.2, onUpdate: spread }, .15)
+    .to(folk[0], { opacity: 1, duration: .3 }, .9)
+    .to(tags, { opacity: 1, duration: .3, stagger: .05 }, 1)
+    .fromTo('#inside-title', { autoAlpha: 1, x: 0, y: 0, yPercent: small() ? 0 : -50 }, { autoAlpha: 0, y: -40, duration: .4, ease: 'power1.in' }, 1.5);
+  layers.forEach((l, i) => {
+    const at = 'layer' + i, rest = plates.map((_, j) => j).filter(j => j !== i);
+    pt.addLabel(at)
+      .to(rest.flatMap(j => [...arts[j], tags[j]]), { opacity: .22, duration: .4 }, at)
+      .to(rest.map(j => folk[j]), { opacity: 0, duration: .25 }, at)
+      .to([...arts[i], folk[i], tags[i]], { opacity: 1, duration: .4 }, at)
+      .fromTo(lp[i], { autoAlpha: 0, yPercent: small() ? 0 : -50, y: 40 }, { autoAlpha: 1, y: 0, duration: .4, ease: 'power2.out' }, at + '+=.1')
+      .to({}, { duration: .55 });
+    if (i < layers.length - 1) pt.to(lp[i], { autoAlpha: 0, y: -30, duration: .25, ease: 'power1.in' });
+  });
+  pt.to(arts.flat().concat(tags), { opacity: 1, duration: .4 });
+
+  /* --- The rest of the page: captions pop the same way, once, as they arrive. --- */
+  $$('.beat').forEach(sec => {
+    const t = G.timeline({ scrollTrigger: { trigger: sec, start: 'top 62%', once: true } });
+    t.from($$('.cap b', sec), { ...pop, duration: .5, ease: 'back.out(2)', stagger: .08 });
+    const pieces = $$('.drop', sec); if (pieces.length) t.from(pieces, { opacity: 0, y: 60, duration: .5, ease: 'back.out(1.4)', stagger: .09 }, .25);
+    const say = $('.say', sec); if (say) t.from(say, { scale: 0, rotation: 24, transformOrigin: '20% 100%', duration: .4, ease: 'back.out(2.4)' }, .7);
+    const img = $('.who img', sec); if (img) t.add(() => hop(img, 2), .6);
+  });
+  const crewImgs = $$('.everyone img');
+  G.timeline({ scrollTrigger: { trigger: '#town', start: 'top 55%', once: true } })
+    .from($$('.everyone span'), { yPercent: 130, duration: .6, ease: 'back.out(1.5)', stagger: .09 })
+    .add(() => crewImgs.forEach((im, i) => G.delayedCall(i * .12, hop, [im, 2])), '>-.1');
+
+  return () => {
+    root.classList.remove('live');
+    $('.inside').appendChild($('#phone-panels'));
+  };
+}
+
+/* gsap.matchMedia rebuilds everything when the layout or the motion setting changes. */
+if (G && ST) {
+  G.registerPlugin(ST);
+  ST.config({ ignoreMobileResize: true });
+  const mm = G.matchMedia();
+  mm.add('(prefers-reduced-motion: reduce)', still);
+  mm.add('(prefers-reduced-motion: no-preference) and (min-width: 860.02px), (prefers-reduced-motion: no-preference) and (min-aspect-ratio: 1101/1000)', live);
+  mm.add('(prefers-reduced-motion: no-preference) and ' + PHONE, live);
+  document.fonts?.ready.then(() => ST.refresh());
+  // Current section in the menu.
+  ['inside', 'work', 'about', 'contact'].forEach(id => ST.create({ trigger: '#' + id, start: 'top 50%', endTrigger: id === 'inside' ? '#work' : '#' + id, end: id === 'inside' ? 'top 50%' : 'bottom 50%', onToggle: s => { const a = $(`[data-nav="${id}"]`); s.isActive ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'); } }));
+} else still();
+
+/* Reachy hops when you tap him. */
+document.addEventListener('click', e => { const i = e.target.closest('.who img, .everyone img'); if (i && G && !calm()) hop(i); });
+
+/* Links into the page: the drawings add scroll distance after load, so jump again once it's known. */
+const jump = (id, smooth) => { const el = document.getElementById(id); if (el) scrollTo({ top: id === 'top' ? 0 : el.getBoundingClientRect().top + scrollY, behavior: smooth && !calm() && Math.abs(el.getBoundingClientRect().top) < innerHeight * 3 ? 'smooth' : 'auto' }); };
+function route() {
+  const id = decodeURIComponent(location.hash.slice(1));
+  if (projects.some(p => p.id === id)) openCase(id); else if (id) jump(id);
 }
 document.addEventListener('click', e => {
   const a = e.target.closest('a[href^="#"]');
-  if (!a || a.closest('dialog')) return;
-  const id = a.getAttribute('href');
-  e.preventDefault();
-  scrollToTarget(id === '#top' || id === '#' ? '#top' : id);
+  if (a) { e.preventDefault(); const id = a.getAttribute('href').slice(1); history.replaceState(null, '', id === 'top' ? location.pathname + location.search : '#' + id); jump(id, true); if (a.matches('.skip-link')) $('#work .row').focus({ preventScroll: true }); return; }
+  const p = e.target.closest('[data-project]');
+  if (p) openCase(p.dataset.project, p);
 });
-
-/* ================= Loader: the logo draws itself (DrawSVG) ================= */
-let heroStarted = false;
-const loader = $('#loader');
-const loaderTl = (() => {
-  let seen = false;
-  try { seen = sessionStorage.getItem('amara-loaded') === '1'; } catch (e) {}
-  if (!G || reduced || seen) { document.documentElement.classList.add('no-loader'); return null; }
-  $('#loader-time').textContent = lagosTime();
-  const tl = G.timeline();
-  if (window.DrawSVGPlugin) {
-    tl.from('.lm-leg', { drawSVG: 0, duration: 1.1, ease: 'power2.inOut', stagger: 0.15 })
-      .from('.lm-orbit', { drawSVG: '50% 50%', duration: 0.9, ease: 'power3.out' }, '-=0.5')
-      .to('.lm-fill', { opacity: 1, duration: 0.5 }, '-=0.2')
-      .to('.lm-lines', { opacity: 0, duration: 0.4 }, '<');
-  } else {
-    tl.to('.lm-fill', { opacity: 1, duration: 0.6 });
-  }
-  return tl;
-})();
-
-let sceneReady = false;
-// If the WebGL module can't load at all (offline CDN, old browser), show the static logo instead.
-document.querySelector('script[type="module"][src$="scene.js"]')?.addEventListener('error', () => {
-  document.documentElement.classList.add('no-gl');
-  document.dispatchEvent(new CustomEvent('amara:ready'));
-});
-document.addEventListener('amara:progress', e => {
-  const r = Math.max(0, Math.min(1, e.detail?.ratio || 0));
-  const bar = $('#loader-bar'); if (bar) bar.style.width = (r * 100).toFixed(0) + '%';
-});
-document.addEventListener('amara:ready', () => { sceneReady = true; finishLoader(); });
-setTimeout(() => finishLoader(true), 7000); // never hold the page hostage
-
-function finishLoader(force) {
-  if (heroStarted) return;
-  if (!force && !sceneReady) return;
-  const go = () => {
-    if (heroStarted) return;
-    heroStarted = true;
-    try { sessionStorage.setItem('amara-loaded', '1'); } catch (e) {}
-    if (loader && G && !document.documentElement.classList.contains('no-loader')) {
-      G.to(loader, { clipPath: 'inset(0 0 100% 0)', duration: 1.1, ease: EASE, onComplete: () => loader.remove() });
-    } else if (loader) loader.remove();
-    heroIntro();
-  };
-  if (loaderTl && loaderTl.isActive()) loaderTl.eventCallback('onComplete', go); else go();
-}
-if (!loaderTl) { /* no loader: start as soon as the scene says it is ready, or shortly after */ setTimeout(() => finishLoader(true), 900); }
-
-/* ================= Hero ================= */
-const nameLetters = $$('.hero-name > span');
-function heroIntro() {
-  emit('amara:intro');
-  if (!G || reduced) { startKinetic(); return; }
-  const tl = G.timeline({ defaults: { ease: 'expo.out' } });
-  tl.fromTo(nameLetters, { yPercent: 105 }, { yPercent: 0, duration: 1.2, stagger: 0.05 })
-    .from('.hero-meta .mono, .hero-kicker', { y: 10, opacity: 0, duration: 0.9, stagger: 0.06 }, 0.15)
-    .from('.hero-line, .hero-copy, .scroll-cue', { y: 18, opacity: 0, duration: 1, stagger: 0.07 }, 0.35)
-    .add(startKinetic, 0.9)
-    .add(() => {
-      // Created only now, from known values, so the scrub never captures a mid-intro position.
-      G.fromTo(nameLetters, { yPercent: 0, opacity: 1 }, {
-        yPercent: i => -18 - i * 10, opacity: 0.2, ease: 'none', immediateRender: false,
-        scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: 0.6 }
-      });
-    });
-}
-
-/* Kinetic name: weight follows the cursor (Sora variable font). */
-function startKinetic() {
-  if (reduced || !finePointer) { nameLetters.forEach(l => l.style.setProperty('--w', 700)); return; }
-  const cur = nameLetters.map(() => 700);
-  let px = -9999, py = -9999, active = false;
-  const t0 = performance.now();
-  addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { px = e.clientX; py = e.clientY; active = true; } }, { passive: true });
-  document.addEventListener('pointerleave', () => { active = false; });
-  const tick = () => {
-    if (scrollY < innerHeight * 1.2) {
-      const now = performance.now();
-      nameLetters.forEach((l, i) => {
-        let target;
-        if (active) {
-          const r = l.getBoundingClientRect();
-          const d = Math.hypot(px - (r.left + r.width / 2), py - (r.top + r.height / 2));
-          target = 600 + 300 * Math.max(0, 1 - d / (innerWidth * 0.25));
-        } else target = 700;
-        cur[i] = lerp(cur[i], target, 0.08);
-        l.style.setProperty('--w', cur[i].toFixed(0));
-      });
-    }
-  };
-  if (G) G.ticker.add(tick); else (function loop() { tick(); requestAnimationFrame(loop); })();
-}
-
-/* ================= Live status, clock ================= */
-function statusText() {
-  const h = lagosHour(), t = lagosTime();
-  const mood = h < 5 ? 'probably still debugging' : h < 9 ? 'morning, coffee first' : h < 13 ? 'deep in focus' : h < 18 ? 'building in the afternoon' : h < 22 ? 'evening build session' : 'night owl mode';
-  return `Lagos ${t} · ${mood.charAt(0).toUpperCase() + mood.slice(1)}`;
-}
-let lastStatus = '';
-function tickClock() {
-  const next = statusText(), el = $('#status-line');
-  if (next !== lastStatus) {
-    if (G && lastStatus && !reduced) G.timeline().to(el, { opacity: 0, duration: 0.25 }).add(() => { el.textContent = next; }).to(el, { opacity: 1, duration: 0.35 });
-    else el.textContent = next;
-    lastStatus = next;
-  }
-  $('#clock').textContent = lagosTime();
-}
-tickClock(); setInterval(tickClock, 15000);
-$('#year').textContent = new Date().getFullYear();
-
-/* ================= Rotating word ================= */
-(function swapper() {
-  const box = $('#swap'); let i = 0;
-  if (reduced || !G) return;
-  setInterval(() => {
-    const old = $('.swap-word', box);
-    i = (i + 1) % swaps.length;
-    const nw = document.createElement('span');
-    nw.className = 'swap-word'; nw.textContent = swaps[i];
-    box.appendChild(nw);
-    G.timeline()
-      .to(old, { yPercent: -40, opacity: 0, filter: 'blur(4px)', duration: 0.45, ease: 'power2.in', onComplete: () => old.remove() })
-      .fromTo(nw, { yPercent: 40, opacity: 0, filter: 'blur(4px)' }, { yPercent: 0, opacity: 1, filter: 'blur(0px)', duration: 0.7, ease: 'power3.out' }, 0.3);
-  }, 3000);
-})();
-
-/* ================= Marquee: speed and direction follow scroll velocity ================= */
-(function marquee() {
-  const track = $('.marquee-track');
-  const once = stack.map(s => `<span>${s}</span><i></i>`).join('');
-  track.innerHTML = once + once;
-  if (!G || reduced) return;
-  track.style.animation = 'none';
-  const loop = G.to(track, { xPercent: -50, duration: 32, ease: 'none', repeat: -1 });
-  let boost = 0, dir = 1;
-  ScrollTrigger.create({
-    onUpdate: self => {
-      dir = self.direction;
-      boost = Math.min(6, Math.abs(self.getVelocity()) / 300);
-    }
-  });
-  G.ticker.add(() => {
-    boost *= 0.92;
-    loop.timeScale(lerp(loop.timeScale(), dir * (1 + boost), 0.1));
-  });
-})();
-
-/* ================= Project index ================= */
-const index = $('#project-index');
-index.innerHTML = projects.map((p, i) => `
-  <li data-cat="${p.cat}" class="reveal">
-    <button class="row" data-project="${p.id}" data-cursor="Open" aria-label="Open case study: ${esc(p.name)}">
-      <span class="row-num">${String(i + 1).padStart(2, '0')}</span>
-      <span class="row-name">${esc(p.name)}</span>
-      <span class="row-meta"><b>${esc(p.category)}</b><span>${esc(p.subtitle)}</span></span>
-      <span class="row-arrow" aria-hidden="true">↗</span>
-    </button>
-  </li>`).join('');
-
-const shapeTag = $('#shape-tag');
-function showShapeTag(p) {
-  if (!p) { shapeTag.classList.remove('on'); return; }
-  const text = `${p.modelLabel} · ${p.modelWhy.charAt(0).toUpperCase() + p.modelWhy.slice(1)}`;
-  shapeTag.classList.add('on');
-  if (G && !reduced && shapeTag.textContent) G.timeline().to(shapeTag, { opacity: 0, duration: 0.15 }).add(() => { shapeTag.textContent = text; }).to(shapeTag, { opacity: 1, duration: 0.3 });
-  else shapeTag.textContent = text;
-}
-
-let activeRow = null;
-let currentSection = 'hero';
-function activateRow(row) {
-  if (row === activeRow) return;
-  if (activeRow) activeRow.classList.remove('is-active');
-  activeRow = row;
-  if (!row) return;
-  row.classList.add('is-active');
-  if (currentSection !== 'work' && !finePointer) return;   // touch scrolling past rows elsewhere must not change the scene
-  const p = projects.find(q => q.id === row.dataset.project);
-  emit('amara:shape', { shape: p.model, layout: 'work' });
-  showShapeTag(p);
-}
-index.addEventListener('pointerover', e => { const r = e.target.closest('.row'); if (r) activateRow(r); });
-index.addEventListener('focusin', e => { const r = e.target.closest('.row'); if (r) activateRow(r); });
-index.addEventListener('click', e => { const r = e.target.closest('[data-project]'); if (r) openCase(r.dataset.project, r); });
-
-// Touch screens: the row nearest the middle of the screen drives the scene.
-if (!finePointer && G) {
-  $$('.row', index).forEach(row => ScrollTrigger.create({ trigger: row, start: 'top 55%', end: 'bottom 45%', onToggle: s => s.isActive && activateRow(row) }));
-}
-
-/* Filters: an iOS-style segmented control. The thumb springs to the chosen segment. */
-const segThumb = $('.seg-thumb');
-function moveThumb(instant) {
-  const on = $('.filters button[aria-pressed="true"]');
-  if (!on || !segThumb) return;
-  const props = { x: on.offsetLeft - 3, width: on.offsetWidth };
-  if (G && !instant && !reduced) G.to(segThumb, { ...props, duration: 0.55, ease: 'back.out(1.4)' });
-  else if (G) G.set(segThumb, props); else { segThumb.style.transform = `translateX(${props.x}px)`; segThumb.style.width = props.width + 'px'; }
-}
-moveThumb(true);
-addEventListener('resize', () => moveThumb(true));
-document.fonts?.ready.then(() => moveThumb(true));
-$$('.filters button').forEach(btn => btn.addEventListener('click', () => {
-  $$('.filters button').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
-  moveThumb();
-  const f = btn.dataset.filter, items = $$('#project-index li');
-  // Rows that hadn't scrolled into view yet are still faded out: show them before Flip records the layout.
-  if (G) G.set(items.filter(li => (f === 'all' || li.dataset.cat === f) && +getComputedStyle(li).opacity < 1), { opacity: 1, y: 0 });
-  const state = G && window.Flip ? Flip.getState(items) : null;
-  items.forEach(li => li.classList.toggle('is-hidden', f !== 'all' && li.dataset.cat !== f));
-  if (state) Flip.from(state, { duration: 0.7, ease: 'expo.inOut', absolute: true, onEnter: el => G.fromTo(el, { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6 }), onLeave: el => G.to(el, { opacity: 0, duration: 0.3 }) });
-  if (G) ScrollTrigger.refresh();
-}));
-
-/* ================= Section choreography (ScrollTrigger) ================= */
-function sectionShape(name) {
-  if (name === 'work') return activeRow ? projects.find(p => p.id === activeRow.dataset.project).model : 'robot';
-  return { hero: 'robot', about: 'logo', contact: compact ? 'logo' : 'robot' }[name] || 'robot';
-}
-function enterSection(name) {
-  if (currentSection === name) return;
-  currentSection = name;
-  setActiveNav(name);
-  emit('amara:shape', { shape: sectionShape(name), layout: name });
-  showShapeTag(name === 'work' && activeRow ? projects.find(p => p.id === activeRow.dataset.project) : null);
-  if (name === 'contact' && !compact) emit('amara:wave');
-}
-if (G) {
-  [['.hero', 'hero'], ['#work', 'work'], ['#about', 'about'], ['#contact', 'contact']].forEach(([sel, name]) => {
-    ScrollTrigger.create({ trigger: sel, start: 'top 55%', end: 'bottom 55%', onToggle: s => s.isActive && enterSection(name) });
-  });
-
-  // Project models download only when Work comes within reach (saves data on phones).
-  ScrollTrigger.create({ trigger: '#work', start: 'top bottom', once: true, onEnter: () => { window.__amaraPreload = true; emit('amara:preload'); } });
-
-  // Headings: SplitText with masked lines, characters rise in.
-  $$('.section-head h2, .contact-title').forEach(h => {
-    SplitText.create(h, { type: 'lines,words', mask: 'lines', linesClass: 'split-line', wordsClass: 'split-word', autoSplit: true,
-      onSplit: self => G.from(self.words, { yPercent: 110, opacity: 0, duration: 1.1, ease: 'expo.out', stagger: 0.06, scrollTrigger: { trigger: h, start: 'top 85%' } })
-    });
-  });
-
-  // About statement: words light up as you scroll (scrubbed).
-  const statement = $('#statement');
-  const hot = new Set(['useful', 'full-stack', 'AI', 'cybersecurity', 'whole', 'product']);
-  SplitText.create(statement, { type: 'words', wordsClass: 'word', autoSplit: true, onSplit: self => {
-    self.words.forEach(w => { if (hot.has(w.textContent.replace(/[^\w-]/g, ''))) w.classList.add('hot'); });
-    return G.to(self.words, { opacity: 1, stagger: 0.1, ease: 'none', scrollTrigger: { trigger: statement, start: 'top 80%', end: 'bottom 45%', scrub: true } });
-  } });
-
-  // Everything else marked .reveal: batched fade-up.
-  ScrollTrigger.batch('.reveal', {
-    start: 'top 88%',
-    onEnter: els => G.fromTo(els, { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 1, ease: 'expo.out', stagger: 0.08, overwrite: true })
-  });
-  addEventListener('load', () => ScrollTrigger.refresh());
-}
+addEventListener('hashchange', route);
+addEventListener('load', () => { if (location.hash) { ST?.refresh(); route(); } });
 
 /* ================= Case study ================= */
-const caseDlg = $('#case');
-let caseTrigger = null;
+const caseDlg = $('#case'); let caseTrigger = null;
 function openCase(id, trigger) {
-  const i = projects.findIndex(p => p.id === id);
-  if (i < 0) return;
-  const p = projects[i], next = projects[(i + 1) % projects.length];
+  const i = projects.findIndex(p => p.id === id), p = projects[i], next = projects[(i + 1) % projects.length];
   if (trigger) caseTrigger = trigger;
   $('#case-inner').innerHTML = `
-    <header class="case-hero">
-      <div class="case-bar"><span class="mono">${esc(p.category)}</span><button class="case-close" data-close data-cursor="Close" aria-label="Close">×</button></div>
-      <div class="case-heading">
-        <p class="mono case-model">Project ${i + 1} of ${projects.length}</p>
-        <h2 class="case-title" id="case-title">${esc(p.name)}</h2>
-        <p class="case-sub">${esc(p.subtitle)}</p>
-      </div>
-    </header>
+    <button class="case-close pill" data-close>Close</button>
+    <header class="case-top"><h2 id="case-title">${esc(p.name)}</h2><p>${esc(p.subtitle)}</p><div class="case-art"><img src="${pic(p.id)}" alt=""><img src="${src(p.who)}" alt=""></div></header>
     <div class="case-body">
       <p class="case-summary">${esc(p.summary)}</p>
-      <div class="case-cols">
-        <div><h3>The problem</h3><p>${esc(p.problem)}</p></div>
-        <div><h3>The approach</h3><p>${esc(p.approach)}</p></div>
-        <div><h3>My role</h3><p>${esc(p.role)}</p></div>
-      </div>
-      <ul class="case-tags" aria-label="Technologies">${p.tags.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
-      <div class="case-actions">
-        ${p.link ? `<a class="btn" href="${p.link}" target="_blank" rel="noopener noreferrer" data-cursor="Visit">${esc(p.linkLabel)} <span aria-hidden="true">↗</span></a>` : `<span class="case-note">No public link yet. Ask me about it on GitHub.</span>`}
-        <button class="next-btn" data-next="${next.id}" data-cursor="Next"><small>Next project</small><strong>${esc(next.name)} →</strong></button>
-      </div>
+      <div class="case-cols"><div><h3>The problem</h3><p>${esc(p.problem)}</p></div><div><h3>What I did</h3><p>${esc(p.approach)}</p></div><div><h3>My part</h3><p>${esc(p.role)}</p></div></div>
+      <p class="case-tech"><b>Built with</b> ${esc(p.tags.join(', '))}</p>
+      <p class="case-actions">${p.link ? `<a class="pill lime" href="${p.link}" target="_blank" rel="noopener noreferrer">${esc(p.linkLabel)}</a>` : '<span>There is no public link for this one yet.</span>'}<button class="next" data-project="${next.id}">Next: ${esc(next.name)}</button></p>
     </div>`;
-  const wasOpen = caseDlg.open;
-  if (!wasOpen) {
-    caseDlg.showModal();
-    document.documentElement.classList.add('case-open');
-    if (smoother) smoother.paused(true);
-  }
-  caseDlg.scrollTop = 0;
-  emit('amara:shape', { shape: p.model, layout: 'case' });
-  $('.case-close', caseDlg).focus({ preventScroll: true });
-  if (location.hash !== '#' + id) history.replaceState(null, '', '#' + id);
-
-  if (G && !reduced) {
-    const title = $('.case-title', caseDlg);
-    const split = SplitText.create(title, { type: 'words', mask: 'words', wordsClass: 'split-word' });
-    G.timeline({ defaults: { ease: 'expo.out' } })
-      .fromTo(caseDlg, { opacity: wasOpen ? 1 : 0 }, { opacity: 1, duration: 0.35, ease: 'power1.out' })
-      .from(split.words, { yPercent: 105, duration: 1, stagger: 0.05 }, 0.08)
-      .from('.case-model, .case-sub', { y: 14, opacity: 0, duration: 0.8, stagger: 0.07 }, 0.25)
-      .from('.case-body', { y: () => innerHeight * 0.35, duration: 0.9, ease: 'expo.out', clearProps: 'transform,translate,rotate,scale' }, 0.12);
-  }
+  if (!caseDlg.open) { caseDlg.showModal(); root.style.overflow = 'hidden'; }
+  caseDlg.scrollTop = 0; $('.case-close').focus({ preventScroll: true });
+  history.replaceState(null, '', '#' + id);
+  if (G && !calm()) G.timeline().from('.case-top h2, .case-top p', { x: -60, opacity: 0, duration: .5, stagger: .06, ease: 'power3.out' }).from('.case-art img', { yPercent: 60, opacity: 0, duration: .6, stagger: .08, ease: 'back.out(1.5)' }, .08);
 }
-function closeCase() {
-  if (!caseDlg.open) return;
-  const done = () => { caseDlg.close(); };
-  if (G && !reduced) G.to(caseDlg, { opacity: 0, duration: 0.35, ease: 'power1.in', onComplete: done }); else done();
-}
-caseDlg.addEventListener('click', e => {
-  if (e.target.closest('[data-close]')) closeCase();
-  const n = e.target.closest('[data-next]');
-  if (n) openCase(n.dataset.next);
-});
-caseDlg.addEventListener('cancel', e => { e.preventDefault(); closeCase(); });
-caseDlg.addEventListener('close', () => {
-  document.documentElement.classList.remove('case-open');
-  if (smoother) smoother.paused(false);
-  if (G) G.set(caseDlg, { clearProps: 'opacity' });
-  history.replaceState(null, '', location.pathname + location.search);
-  emit('amara:shape', { shape: sectionShape(currentSection), layout: currentSection });
-  if (caseTrigger) caseTrigger.focus({ preventScroll: true });
-});
-if (projects.some(p => '#' + p.id === location.hash)) setTimeout(() => openCase(location.hash.slice(1)), 600);
+caseDlg.addEventListener('click', e => { if (e.target.closest('[data-close]')) caseDlg.close(); });
+caseDlg.addEventListener('close', () => { root.style.overflow = ''; history.replaceState(null, '', location.pathname + location.search); caseTrigger?.focus({ preventScroll: true }); });
 
-/* ================= Cursor + magnetic button (gsap.quickTo) ================= */
-(function cursor() {
-  if (!finePointer) return;
-  const c = $('#cursor'), label = $('#cursor-label');
-  const xTo = G ? G.quickTo(c, 'x', { duration: 0.35, ease: 'power3' }) : v => (c.style.left = v + 'px');
-  const yTo = G ? G.quickTo(c, 'y', { duration: 0.35, ease: 'power3' }) : v => (c.style.top = v + 'px');
-  addEventListener('pointermove', e => { xTo(e.clientX); yTo(e.clientY); c.classList.add('is-on'); }, { passive: true });
-  // Only appears as a labelled bubble over things you can act on; the system pointer does the rest.
-  document.addEventListener('pointerleave', () => c.classList.remove('is-on'));
-  document.addEventListener('pointerover', e => {
-    const t = e.target.closest('[data-cursor]');
-    if (t) { label.textContent = t.dataset.cursor; c.classList.add('is-big'); } else c.classList.remove('is-big');
-  });
-})();
-(function magnet() {
-  const m = $('#magnet');
-  if (!finePointer || reduced || !G) return;
-  const mx = G.quickTo(m, 'x', { duration: 0.6, ease: 'elastic.out(1, 0.4)' }), my = G.quickTo(m, 'y', { duration: 0.6, ease: 'elastic.out(1, 0.4)' });
-  const ix = G.quickTo(m.firstElementChild, 'x', { duration: 0.6, ease: 'elastic.out(1, 0.4)' }), iy = G.quickTo(m.firstElementChild, 'y', { duration: 0.6, ease: 'elastic.out(1, 0.4)' });
-  m.addEventListener('pointermove', e => {
-    const r = m.getBoundingClientRect();
-    const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
-    mx(dx * 0.4); my(dy * 0.4); ix(dx * 0.18); iy(dy * 0.18);
-  });
-  m.addEventListener('pointerleave', () => { mx(0); my(0); ix(0); iy(0); });
-})();
-$('#copy-link').addEventListener('click', copyProfile);
+/* ================= Small things ================= */
+$('#copy-email').addEventListener('click', copyEmail);
+const tick = () => { $('#clock').textContent = lagosTime(); }; tick(); setInterval(tick, 15000);
 
-/* ================= Navbar: section highlight, scroll states, shortcut hint ================= */
-const topbar = $('#topbar'), lens = $('.nav-lens');
-function setActiveNav(name, instant) {
-  $$('.nav-links a, .menu-sheet a[data-section]').forEach(a => a.setAttribute('aria-current', String(a.dataset.section === name)));
-  if (!lens) return;
-  const link = $(`.nav-links a[data-section="${name}"]`);
-  if (!link || !link.offsetWidth) { G ? G.to(lens, { opacity: 0, duration: 0.25 }) : (lens.style.opacity = 0); return; }
-  const props = { x: link.offsetLeft, width: link.offsetWidth, opacity: 1 };
-  if (G && !instant && !reduced) G.to(lens, { ...props, duration: 0.55, ease: 'back.out(1.3)' });
-  else if (G) G.set(lens, props); else Object.assign(lens.style, { transform: `translateX(${props.x}px)`, width: props.width + 'px', opacity: 1 });
-}
-addEventListener('resize', () => setActiveNav(currentSection, true));
-document.fonts?.ready.then(() => setActiveNav(currentSection, true));
-// The bar firms up once you scroll, tightens while you read downwards and relaxes when you scroll back up.
-(function navScroll() {
-  if (!topbar) return;
-  let lastY = scrollY, ticking = false;
-  const update = () => {
-    ticking = false;
-    const y = scrollY;
-    topbar.classList.toggle('is-scrolled', y > 24);
-    if (Math.abs(y - lastY) > 6) { topbar.classList.toggle('is-compact', y > lastY && y > 200); lastY = y; }
-  };
-  addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
-  update();
-})();
-const kbd = $('#ask-kbd');
-if (kbd) kbd.textContent = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? '⌘K' : 'Ctrl K';
-
-/* Mobile menu */
-const menuBtn = $('#menu-btn'), menuSheet = $('#menu-sheet');
-function setMenu(open) {
-  if (!menuBtn) return;
-  menuBtn.setAttribute('aria-expanded', String(open));
-  if (open) {
-    menuSheet.hidden = false;
-    if (G && !reduced) G.fromTo(menuSheet, { opacity: 0, scale: 0.92, y: -6 }, { opacity: 1, scale: 1, y: 0, duration: 0.45, ease: 'back.out(1.6)' });
-    $('a', menuSheet).focus({ preventScroll: true });
-  } else if (!menuSheet.hidden) {
-    if (G && !reduced) G.to(menuSheet, { opacity: 0, scale: 0.95, duration: 0.2, ease: 'power2.in', onComplete: () => { menuSheet.hidden = true; } });
-    else menuSheet.hidden = true;
-  }
-}
-menuBtn?.addEventListener('click', () => setMenu(menuBtn.getAttribute('aria-expanded') !== 'true'));
-menuSheet?.addEventListener('click', e => { if (e.target.closest('a')) setMenu(false); });
-document.addEventListener('pointerdown', e => { if (menuSheet && !menuSheet.hidden && !e.target.closest('#menu-sheet, #menu-btn')) setMenu(false); });
-addEventListener('keydown', e => { if (e.key === 'Escape' && menuSheet && !menuSheet.hidden) { setMenu(false); menuBtn.focus(); } });
-
-/* The robot: tap or click the stage to say hi (Enter / Space too). */
-const stageEl = $('#hero-stage');
-if (stageEl) {
-  let downAt = null;
-  stageEl.addEventListener('pointerdown', e => { downAt = { x: e.clientX, y: e.clientY }; });
-  stageEl.addEventListener('pointerup', e => {
-    if (downAt && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) < 12) emit('amara:poke');
-    downAt = null;
-  });
-  stageEl.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); emit('amara:poke'); } });
-}
-
-/* ================= Command palette ("Ask") ================= */
+/* ================= Ask ================= */
 const pal = $('#palette'), input = $('#palette-input'), list = $('#palette-list'), answer = $('#palette-answer');
-const go = sel => () => { pal.close(); scrollToTarget(sel); };
+const go = id => () => jump(id, true);
 const commands = [
-  ...projects.map(p => ({ label: `Open ${p.name}`, hint: 'Project', keys: `${p.name} ${p.category} ${p.tags.join(' ')}`, run: () => { pal.close(); openCase(p.id, $('#ask-open')); } })),
-  { label: 'Jump to work', hint: 'Go', keys: 'projects portfolio', run: go('#work') },
-  { label: 'Jump to about', hint: 'Go', keys: 'who bio story', run: go('#about') },
-  { label: 'Jump to contact', hint: 'Go', keys: 'hire email reach talk', run: go('#contact') },
-  { label: 'Open GitHub', hint: 'Link', keys: 'code repos profile', run: () => { pal.close(); open(GITHUB, '_blank', 'noopener'); } },
-  { label: 'Copy GitHub profile link', hint: 'Action', keys: 'share', run: () => { pal.close(); copyProfile(); } },
-  { label: 'Say hi to Gideon', hint: 'Fun', keys: 'robot wave hello gideon', run: () => { pal.close(); scrollToTarget('#top'); setTimeout(() => emit('amara:poke'), 900); } }
+  ...projects.map(p => ({ label: `Open ${p.name}`, keys: `${p.category} ${p.tags.join(' ')}`, run: () => openCase(p.id, $('#ask-open')) })),
+  { label: 'Go to the phone', keys: 'inside stack layers app', run: go('inside') }, { label: 'Go to projects', keys: 'work portfolio', run: go('work') },
+  { label: 'Go to about', keys: 'who bio', run: go('about') }, { label: 'Go to contact', keys: 'hire email reach', run: go('contact') },
+  { label: 'Open GitHub', keys: 'code repos', run: () => open(GITHUB, '_blank', 'noopener') }, { label: 'Message on WhatsApp', keys: 'contact hire chat phone', run: () => open(WHATSAPP, '_blank', 'noopener') }, { label: 'Copy email address', keys: 'contact hire mail gmail', run: copyEmail }
 ];
 const answers = [
-  { re: /\b(who|about|amara|yourself)\b/i, a: 'Amarachukwu Onuoha: a full-stack software engineer in Nigeria and a Software Engineering student at Augustine University. Web products, AI integration and cybersecurity.' },
-  { re: /\b(stack|tech|tools|language)\b/i, a: 'Mostly Next.js, React and TypeScript on the front, Node.js, MongoDB and Python behind, and Tauri, Rust and SQLite for desktop work.' },
-  { re: /\b(where|based|location|time)\b/i, a: () => `Nigeria. It's ${lagosTime()} in Lagos right now.` },
-  { re: /\b(hire|contact|email|reach|work with|available)\b/i, a: 'The best way to reach Amara is through GitHub: github.com/urex014.' },
-  { re: /\b(now|current|working on|building)\b/i, a: 'Right now: building Gideon, a desktop AI assistant, and connecting product flows across the full stack.' },
-  { re: /\b(robot|3d|webgl|model|models|particles)\b/i, a: 'The scene is WebGL with custom shaders. The models are open-licensed glTF files (credited in the README), sampled into particles on the GPU.' },
-  { re: /\b(ai|gideon|assistant)\b/i, a: 'Gideon is a desktop assistant that expands from a small notch. Tauri and React on top, a Python AI service and SQLite underneath.' },
+  { re: /\b(crew|reachy|mascot|dinosaur|character)/i, a: 'Reachy is the green dinosaur from Outreachly, my lead discovery product. The rest of the crew is waiting in the footer.' },
+  { re: /\b(gideon|assistant|ai)\b/i, a: 'Gideon is a desktop assistant that expands from a small notch. Tauri and React on top, a Python AI service and SQLite underneath.' },
   { re: /\b(security|nvas|network)\b/i, a: 'NVAS is a network vulnerability assessment system, built for authorized testing and learning during a SIWES placement.' },
-  { re: /\b(logo|mark)\b/i, a: 'The mark is an A with an orbiting O: Amarachukwu Onuoha. The orbit passes behind the A at the top and in front of it at the bottom.' }
+  { re: /\b(stack|tech|tools|language)/i, a: 'Mostly Next.js, React and TypeScript on the front, Node.js, MongoDB and Python behind, and Tauri, Rust and SQLite for desktop work.' },
+  { re: /\b(where|based|location|time)\b/i, a: () => `Nigeria. It's ${lagosTime()} in Lagos right now.` },
+  { re: /\b(hire|contact|email|reach|available|whatsapp|phone|number)\b/i, a: `WhatsApp 0901 444 2677, or email ${EMAIL}.` },
+  { re: /\b(who|about|amara)\b/i, a: 'Amarachukwu Onuoha: a full-stack software engineer in Nigeria and a Software Engineering student at Augustine University.' }
 ];
 let shown = [], sel = 0;
-function renderPalette() {
-  const q = input.value.trim().toLowerCase();
-  const hit = q.length > 2 && answers.find(x => x.re.test(q));
-  if (hit) { answer.textContent = typeof hit.a === 'function' ? hit.a() : hit.a; answer.hidden = false; }
-  else answer.hidden = true;
-  const stop = new Set(['what', 'who', 'where', 'how', 'the', 'are', 'you', 'your', 'does', 'and', 'is', 'do', 'can', 'use', 'open', 'show', 'me']);
-  const words = q.split(/\s+/).filter(w => w.length > 1 && !stop.has(w));
-  shown = !q ? commands : commands.filter(c => { const hay = (c.label + ' ' + c.keys).toLowerCase().split(/[\s/,.&]+/); return words.some(w => hay.some(h => h.startsWith(w))); });
-  if (!shown.length && !hit) shown = commands.slice(-4);
+function render() {
+  const q = input.value.trim().toLowerCase(), hit = q.length > 1 && answers.find(x => x.re.test(q));
+  answer.hidden = !hit; if (hit) answer.textContent = typeof hit.a === 'function' ? hit.a() : hit.a;
+  const words = q.split(/\s+/).filter(w => w.length > 1);
+  shown = !q ? commands : commands.filter(c => (c.label + ' ' + c.keys).toLowerCase().split(/[\s/,.&]+/).some(h => words.some(w => h.startsWith(w))));
+  if (!shown.length && !hit) { answer.hidden = false; answer.textContent = 'Nothing matches that. Try a project name, or one of these.'; shown = commands.slice(-6); }
   sel = Math.min(sel, Math.max(0, shown.length - 1));
-  list.innerHTML = shown.map((c, i) => `<li id="opt-${i}" role="option" aria-selected="${i === sel}" data-i="${i}"><span>${esc(c.label)}</span><span>${c.hint}</span></li>`).join('');
-  input.setAttribute('aria-activedescendant', shown.length ? `opt-${sel}` : '');
+  list.innerHTML = shown.map((c, i) => `<li id="opt-${i}" role="option" aria-selected="${i === sel}" data-i="${i}">${esc(c.label)}</li>`).join('');
+  input.setAttribute('aria-activedescendant', shown.length ? `opt-${sel}` : ''); $(`#opt-${sel}`)?.scrollIntoView({ block: 'nearest' });
 }
-function openPalette() {
-  if (caseDlg.open) caseDlg.close();
-  input.value = ''; sel = 0; renderPalette();
-  pal.showModal(); input.focus();
-}
+const run = c => { pal.close(); c.run(); };
+function openPalette() { if (caseDlg.open) caseDlg.close(); input.value = ''; sel = 0; pal.showModal(); render(); input.focus(); }
 $('#ask-open').addEventListener('click', openPalette);
-input.addEventListener('input', () => { sel = 0; renderPalette(); });
+input.addEventListener('input', () => { sel = 0; render(); });
 input.addEventListener('keydown', e => {
-  if (e.key === 'ArrowDown') { e.preventDefault(); sel = (sel + 1) % (shown.length || 1); renderPalette(); }
-  else if (e.key === 'ArrowUp') { e.preventDefault(); sel = (sel - 1 + shown.length) % (shown.length || 1); renderPalette(); }
-  else if (e.key === 'Enter' && shown[sel]) { e.preventDefault(); shown[sel].run(); }
+  const n = shown.length || 1;
+  if (e.key === 'ArrowDown') { e.preventDefault(); sel = (sel + 1) % n; render(); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); sel = (sel - 1 + n) % n; render(); }
+  else if (e.key === 'Enter' && shown[sel]) { e.preventDefault(); run(shown[sel]); }
 });
-list.addEventListener('click', e => { const li = e.target.closest('li'); if (li) shown[+li.dataset.i].run(); });
+list.addEventListener('click', e => { const li = e.target.closest('li'); if (li) run(shown[+li.dataset.i]); });
 pal.addEventListener('click', e => { if (e.target === pal) pal.close(); });
-
-/* ================= Keyboard shortcuts + easter eggs ================= */
-let typed = '';
 addEventListener('keydown', e => {
-  const inField = /INPUT|TEXTAREA/.test(document.activeElement.tagName);
-  if ((e.key === '/' && !inField) || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k')) {
-    e.preventDefault(); pal.open ? pal.close() : openPalette(); return;
-  }
-  if (inField || e.metaKey || e.ctrlKey || e.key.length !== 1) return;
-  typed = (typed + e.key.toLowerCase()).slice(-6);
-  if (typed.endsWith('gideon')) { emit('amara:poke'); toast('Gideon says hi. Still in beta, like all of us.'); typed = ''; }
-  if (typed.endsWith('lagos')) { toast(`It's ${lagosTime()} in Lagos. Probably hot.`); typed = ''; }
+  const typing = /INPUT|TEXTAREA/.test(document.activeElement.tagName);
+  if ((e.key === '/' && !typing) || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k')) { e.preventDefault(); pal.open ? pal.close() : openPalette(); }
 });
