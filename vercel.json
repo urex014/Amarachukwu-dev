@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "trailingSlash": true,
+  "redirects": [
+    { "source": "/:path*", "has": [{ "type": "host", "value": "amarachukwu-dev.vercel.app" }], "destination": "https://amarachukwu.name.ng/:path*", "permanent": true },
+    { "source": "/:path*", "has": [{ "type": "host", "value": "(www\\.)?amarachukwu\\.com\\.ng" }], "destination": "https://amarachukwu.name.ng/:path*", "permanent": true }
+  ],
+  "headers": [
+    { "source": "/assets/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800, stale-while-revalidate=86400" }] }
+  ]
+}

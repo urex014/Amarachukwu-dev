@@ -9,14 +9,22 @@ The portfolio of Amarachukwu Onuoha, a full-stack software engineer in Nigeria. 
 3. **Projects** as a spreadsheet, **About**, and an **end card** that starts a WhatsApp message with whatever the visitor picks.
 4. **The footer**, where the whole Outreachly crew comes out. Reachy is the only mascot everywhere else.
 
-Each project opens a case study with its own link (for example `/#gideon`). There is a small Ask menu (`/` or Ctrl/Cmd+K).
+Each project opens a case study in place and also has its own page (for example `/projects/gideon/`). There is a small Ask menu (`/` or Ctrl/Cmd+K).
 
 ## Edit it
 
-- `app.js`: the top of the file holds all the content. `projects` is the case studies, `scenes` is the video (caption, pose, speech bubble, text), `draw` is each project's picture, `layers` is the phone, `asks` is the end card.
-- `index.html`: the About cards, contact details and link-preview text.
+1. Change the words in `content.js`: `projects` is the case studies and their search titles, `scenes` is the video, `draw` is each project's picture, `layers` is the phone, `faqs` is the short answers.
+2. Run `node build.mjs`. It needs no packages.
+3. Commit everything it changed.
+
+`build.mjs` writes the full text into `index.html`, makes a page per project in `projects/`, and writes `sitemap.xml`, `robots.txt`, `llms.txt` and `404.html`. Don't edit those by hand, or the parts of `index.html` between `build:` comments.
+
+- `app.js`: movement and interaction only.
+- `index.html`: the About cards and contact details.
 - `styles.css`: colours are the variables at the top. Lime is for the last words and the main button only.
-- `assets/crew/`: the characters, from the Outreachly brand book. Keep them flat and in their own colours. The `edge-` copies have a thin white outline so black details show on black, and are only used in the footer.
+- `assets/projects/*.png`: the 1200 x 630 link previews for each project. These are made by hand, so a new project needs one.
+- `assets/crew/`: the characters, from the Outreachly brand book. Keep them flat and in their own colours. The `edge-` copies have a thin white outline and are only used in the footer.
+- `vercel.json`: sends the old `vercel.app` address, and `amarachukwu.com.ng` once its DNS works, to `amarachukwu.name.ng`.
 
 Captions work best at six words or fewer, with the last one to three in lime.
 
@@ -27,7 +35,7 @@ Captions work best at six words or fewer, with the last one to three in lime.
 ## Good to know
 
 - Built with GSAP 3.13.0 and ScrollTrigger from jsDelivr. No build step. The font is Poppins (SIL Open Font License, `assets/fonts/OFL.txt`), served from this repository.
-- With reduced motion on, or if GSAP can't load, the scenes stack down the page as still pictures with the same content.
+- With reduced motion on, or if scripts can't load, the scenes stack down the page as still pictures with the same content.
 - `assets/social-card.png` is the link preview, 1200 x 630.
 
 ## Run locally
